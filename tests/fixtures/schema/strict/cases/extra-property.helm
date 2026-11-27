@@ -1,0 +1,4 @@
+error
+Error: values don't meet the specifications of the schema(s) in the following chart(s):
+strict:
+- at '/image': additional properties 'pull' not allowed

@@ -17,6 +17,7 @@
 //! runnable one.
 
 mod error;
+mod go_json;
 
 pub mod backend;
 pub mod chart;
@@ -35,7 +36,12 @@ pub mod cli;
 pub mod mock;
 
 pub use backend::{Backend, Command, Execute};
+pub use chart::Chart;
+#[cfg(feature = "cli")]
+pub use cli::Cli;
 pub use error::{Error, Result};
 pub use helm::Helm;
+pub use manifest::Manifest;
 pub use options::{GlobalOptions, Secret};
+pub use release::Release;
 pub use values::Values;

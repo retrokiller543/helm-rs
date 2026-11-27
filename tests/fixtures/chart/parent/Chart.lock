@@ -1,0 +1,9 @@
+dependencies:
+- name: child
+  repository: file://../child
+  version: 0.2.0
+- name: child
+  repository: file://../child
+  version: 0.2.0
+digest: sha256:dca6da31d7a5cdf31d8df79ad145898c4d02e80c1105ba4c2a9db18e7548be95
+generated: "2026-11-27T20:30:50.955204079+01:00"

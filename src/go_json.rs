@@ -79,24 +79,33 @@ pub(crate) mod bytes {
 
     /// Writes bytes as a base64 string, also when empty.
     pub(crate) fn serialize<S: Serializer>(value: &[u8], serializer: S) -> Result<S::Ok, S::Error> {
-        super::write_bytes(value, serializer, false)
+        serializer.serialize_str(&base64::Engine::encode(&super::STANDARD, value))
     }
 }
 
-/// Go `[]byte` that is `null` when nil or empty (the chart schema).
-pub(crate) mod bytes_or_null {
-    use super::{Deserializer, Serializer};
+/// Go `[]byte` in an `Option`: `null` is `None`, any string (also empty) is `Some`.
+pub(crate) mod option_bytes {
+    use super::{Deserialize, Deserializer, Engine, Error, STANDARD, Serializer};
 
-    /// Reads base64 (or `null`) into bytes.
+    /// Reads base64 or `null`.
     pub(crate) fn deserialize<'de, D: Deserializer<'de>>(
         deserializer: D,
-    ) -> Result<Vec<u8>, D::Error> {
-        super::read_bytes(deserializer)
+    ) -> Result<Option<Vec<u8>>, D::Error> {
+        Option::<String>::deserialize(deserializer)?
+            .map(|text| STANDARD.decode(text).map_err(D::Error::custom))
+            .transpose()
     }
 
-    /// Writes bytes as a base64 string, or `null` when empty.
-    pub(crate) fn serialize<S: Serializer>(value: &[u8], serializer: S) -> Result<S::Ok, S::Error> {
-        super::write_bytes(value, serializer, true)
+    /// Writes base64, or `null` for `None`.
+    #[allow(clippy::ref_option)]
+    pub(crate) fn serialize<S: Serializer>(
+        value: &Option<Vec<u8>>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        match value {
+            Some(bytes) => serializer.serialize_str(&STANDARD.encode(bytes)),
+            None => serializer.serialize_none(),
+        }
     }
 }
 
@@ -106,19 +115,6 @@ fn read_bytes<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<u8>, D::
         Some(text) => STANDARD.decode(text).map_err(D::Error::custom),
         None => Ok(Vec::new()),
     }
-}
-
-/// Writes bytes as base64, with `null` for empty input when `null_if_empty` is set.
-fn write_bytes<S: Serializer>(
-    value: &[u8],
-    serializer: S,
-    null_if_empty: bool,
-) -> Result<S::Ok, S::Error> {
-    if null_if_empty && value.is_empty() {
-        return serializer.serialize_none();
-    }
-
-    serializer.serialize_str(&STANDARD.encode(value))
 }
 
 /// Reads `null` as the type's default (Go encodes nil slices as `null`).

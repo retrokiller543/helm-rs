@@ -13,7 +13,7 @@ use jiff::Timestamp;
 use semver::{Version, VersionReq};
 use serde::{Deserialize, Deserializer};
 
-use crate::release::chart::Metadata;
+use crate::chart::Metadata;
 
 #[cfg(test)]
 mod tests;

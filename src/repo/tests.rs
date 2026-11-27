@@ -39,10 +39,19 @@ fn real_yaml_and_json_indexes_load_to_the_same_data() {
     assert_eq!(yaml.api_version, "v1");
     assert_eq!(versions(&yaml, "demo"), ["0.3.0-rc.1", "0.2.0", "0.1.0"]);
     assert_eq!(yaml.entries.keys().collect::<Vec<_>>(), ["demo", "other"]);
-    assert_eq!(other.metadata.maintainers[0].email, "ada@example.com");
+    assert_eq!(
+        other.metadata.maintainers[0]
+            .as_ref()
+            .expect("maintainer")
+            .email,
+        "ada@example.com"
+    );
     assert_eq!(other.metadata.keywords, ["demo", "metadata"]);
     assert_eq!(
-        other.metadata.dependencies[0].repository,
+        other.metadata.dependencies[0]
+            .as_ref()
+            .expect("dependency")
+            .repository,
         "https://charts.example.com/common"
     );
     assert_eq!(other.metadata.annotations["category"], "Demo");

@@ -1,0 +1,5 @@
+# parent defaults
+global:
+  region: eu
+child:
+  replicas: 3
