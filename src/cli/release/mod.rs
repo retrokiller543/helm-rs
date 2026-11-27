@@ -12,6 +12,7 @@ mod read;
 #[cfg(test)]
 mod tests;
 
+use crate::cli::invocation::go_duration;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -36,18 +37,6 @@ fn force(inv: &mut Invocation, force: Option<Force>) {
         Some(Force::Replace) => inv.arg("--force-replace"),
         Some(Force::Conflicts) => inv.arg("--force-conflicts"),
         None => {}
-    }
-}
-
-/// Formats a duration the way Go's `time.ParseDuration` reads it: whole seconds as `300s`, whole
-/// milliseconds as `1500ms`, anything finer in nanoseconds.
-fn go_duration(duration: Duration) -> String {
-    if duration.subsec_nanos() == 0 {
-        format!("{}s", duration.as_secs())
-    } else if duration.subsec_nanos().is_multiple_of(1_000_000) {
-        format!("{}ms", duration.as_millis())
-    } else {
-        format!("{}ns", duration.as_nanos())
     }
 }
 

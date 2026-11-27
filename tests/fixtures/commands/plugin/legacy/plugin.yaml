@@ -1,0 +1,5 @@
+name: oldie
+version: 1.2.3
+usage: oldie
+description: an old plugin
+command: echo

@@ -3,6 +3,12 @@
 mod helm {
     mod chart;
     mod cli;
+    mod home;
     mod manifest;
+    mod plugin;
+    mod registry;
     mod release;
+    mod repo;
+    mod search;
+    mod server;
 }

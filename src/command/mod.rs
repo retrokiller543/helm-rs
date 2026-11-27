@@ -4,14 +4,25 @@
 
 mod chart_ref;
 mod env;
+mod plugin;
+mod registry;
 mod release;
+mod repo;
+mod search;
 mod version;
 
 pub use chart_ref::{ChartPathOptions, ChartRef};
 pub use env::Env;
+pub use plugin::{
+    Passphrase, Plugin, PluginInstall, PluginList, PluginPackage, PluginUninstall, PluginUpdate,
+    PluginVerification, PluginVerify,
+};
+pub use registry::{RegistryLogin, RegistryLogout};
 pub use release::{
     Cascade, DryRun, Force, GetAll, GetHooks, GetManifest, GetMetadata, GetNotes, GetValues,
     History, HistoryEntry, Install, List, ListItem, ReleaseMetadata, ReleaseName, Rollback,
     ServerSide, Status, Test, Uninstall, Upgrade, ValuesMode, WaitStrategy,
 };
+pub use repo::{RepoAdd, RepoIndex, RepoList, RepoRemove, RepoUpdate, Repository};
+pub use search::{HubChart, HubRepository, RepoChart, SearchHub, SearchRepo};
 pub use version::{HelmVersion, Version};

@@ -1,0 +1,9 @@
+apiVersion: ""
+generated: "0001-01-01T00:00:00Z"
+repositories:
+- name: stable
+  url: https://charts.example.com/stable
+- name: private
+  url: https://charts.example.com/private
+  username: robot
+  password: hunter2

@@ -2,6 +2,7 @@ use std::ffi::{OsStr, OsString};
 use std::fmt::Display;
 use std::io::{self, Write};
 use std::path::PathBuf;
+use std::time::Duration;
 
 use tempfile::NamedTempFile;
 
@@ -40,6 +41,18 @@ macro_rules! flags {
 }
 
 pub(crate) use flags;
+
+/// Formats a duration the way Go's `time.ParseDuration` reads it: whole seconds as `300s`, whole
+/// milliseconds as `1500ms`, anything finer in nanoseconds.
+pub(crate) fn go_duration(duration: Duration) -> String {
+    if duration.subsec_nanos() == 0 {
+        format!("{}s", duration.as_secs())
+    } else if duration.subsec_nanos().is_multiple_of(1_000_000) {
+        format!("{}ms", duration.as_millis())
+    } else {
+        format!("{}ns", duration.as_nanos())
+    }
+}
 
 impl Invocation {
     /// Appends one argument.

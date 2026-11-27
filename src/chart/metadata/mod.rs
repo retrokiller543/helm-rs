@@ -156,36 +156,11 @@ fn sanitize(text: &str) -> String {
         .collect()
 }
 
-/// Reports whether `version` is accepted by `semver.NewVersion` of Masterminds semver v3.
-///
-/// That is lenient: an optional `v`, one to three numeric parts, a pre-release whose numeric
-/// identifiers have no leading zero, and build metadata.
+/// Reports whether `version` is accepted by `semver.NewVersion` of Masterminds semver v3, which
+/// is [`Version::parse`](crate::version::Version::parse).
 #[must_use]
 pub fn is_valid_semver(version: &str) -> bool {
-    let rest = version.strip_prefix('v').unwrap_or(version);
-    let (rest, build) = match rest.split_once('+') {
-        Some((r, b)) => (r, Some(b)),
-        None => (rest, None),
-    };
-    let (core, pre) = match rest.split_once('-') {
-        Some((c, p)) => (c, Some(p)),
-        None => (rest, None),
-    };
-    let parts: Vec<&str> = core.split('.').collect();
-    let numeric = |p: &str| {
-        !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()) && p.parse::<u64>().is_ok()
-    };
-    let identifier =
-        |p: &str| !p.is_empty() && p.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
-    let pre_ok = pre.is_none_or(|p| {
-        p.split('.').all(|id| {
-            identifier(id)
-                && (!id.bytes().all(|b| b.is_ascii_digit()) || id == "0" || !id.starts_with('0'))
-        })
-    });
-    let build_ok = build.is_none_or(|b| b.split('.').all(identifier));
-
-    (1..=3).contains(&parts.len()) && parts.iter().all(|p| numeric(p)) && pre_ok && build_ok
+    crate::version::Version::parse(version).is_ok()
 }
 
 impl Metadata {
