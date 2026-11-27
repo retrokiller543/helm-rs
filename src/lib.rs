@@ -1,0 +1,30 @@
+//! Typed Rust API for [Helm](https://helm.sh) 4.
+//!
+//! helm-rs drives Helm; it never reimplements Helm's engine. Everything Helm defines by a file
+//! format or data (charts, values, schemas, release records, rendered manifests) is read natively
+//! in Rust. Everything defined by Helm's behaviour (rendering, coalescing values, dependencies,
+//! hooks, install, upgrade, wait) goes through a [`Backend`].
+//!
+//! The backend is a type parameter of [`Helm`], chosen statically; each backend sits behind its
+//! own Cargo feature:
+//!
+//! - `cli` (default): [`cli::Cli`] runs the `helm` binary, Helm 4 only.
+//! - `mock`: [`mock::Mock`], a scriptable backend for tests.
+//! - `kube`: native reads that need a cluster connection ([`release::store`]).
+
+mod error;
+
+pub mod backend;
+pub mod chart;
+pub mod command;
+pub mod helm;
+pub mod manifest;
+pub mod options;
+pub mod release;
+pub mod schema;
+pub mod values;
+
+#[cfg(feature = "cli")]
+pub mod cli;
+#[cfg(feature = "mock")]
+pub mod mock;

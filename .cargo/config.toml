@@ -1,0 +1,3 @@
+[alias]
+# Per-commit lint gate: every feature, every target.
+gate-clippy = "clippy --workspace --all-targets --all-features"
