@@ -38,6 +38,8 @@ macro_rules! flags {
     };
 }
 
+pub(crate) use flags;
+
 impl Invocation {
     /// Appends one argument.
     pub(crate) fn arg(&mut self, arg: impl Into<OsString>) {

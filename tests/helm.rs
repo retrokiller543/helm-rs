@@ -2,5 +2,10 @@
 
 mod helm {
     mod cli;
+    mod home;
     mod manifest;
+    mod plugin;
+    mod registry;
+    mod repo;
+    mod search;
 }

@@ -1,0 +1,67 @@
+apiVersion: v1
+entries:
+  demo:
+  - apiVersion: v2
+    appVersion: 1.16.0
+    created: "2026-11-27T20:35:58.627077161+01:00"
+    description: A Helm chart for Kubernetes
+    digest: 3cb7ecf2175b8b8c898a518119a66421ff072c269f754b9e6cbd6c81590fc024
+    name: demo
+    type: application
+    urls:
+    - https://charts.example.com/stable/demo-0.3.0-rc.1.tgz
+    version: 0.3.0-rc.1
+  - apiVersion: v2
+    appVersion: 1.16.0
+    created: "2026-11-27T20:35:58.626210714+01:00"
+    description: A Helm chart for Kubernetes
+    digest: fd5d4afddc85a6f5e15a9ee2d62f648bd47d49a73599e0385aaa5ef281ef4413
+    name: demo
+    type: application
+    urls:
+    - https://charts.example.com/stable/demo-0.2.0.tgz
+    version: 0.2.0
+  - apiVersion: v2
+    appVersion: 1.16.0
+    created: "2026-11-27T20:35:58.625309601+01:00"
+    description: A Helm chart for Kubernetes
+    digest: 2c8b81e2a14cffad961026f2cceef7cacfacc96a86a0a9e7c93d1423c1662971
+    name: demo
+    type: application
+    urls:
+    - https://charts.example.com/stable/demo-0.1.0.tgz
+    version: 0.1.0
+  other:
+  - annotations:
+      category: Demo
+    apiVersion: v2
+    appVersion: "2.5"
+    created: "2026-11-27T20:35:58.628743904+01:00"
+    dependencies:
+    - condition: common.enabled
+      name: common
+      repository: https://charts.example.com/common
+      tags:
+      - lib
+      version: 2.x.x
+    deprecated: true
+    description: A deprecated chart with the full metadata
+    digest: 338a054a21bb3293b4dec532221ac6b3897700c20f210a7b69479cc15149c846
+    home: https://example.com/other
+    icon: https://example.com/other.png
+    keywords:
+    - demo
+    - metadata
+    kubeVersion: '>=1.25.0-0'
+    maintainers:
+    - email: ada@example.com
+      name: Ada
+      url: https://example.com/ada
+    name: other
+    sources:
+    - https://example.com/src/other
+    type: application
+    urls:
+    - https://charts.example.com/stable/other-1.0.0.tgz
+    version: 1.0.0
+generated: "2026-11-27T20:35:58.623708761+01:00"

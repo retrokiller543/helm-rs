@@ -271,16 +271,16 @@ Usage: `helm plugin install [options] <path|url> [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
-| `--cert-file` | string | identify registry client using this SSL certificate file | todo |
-| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the plugin download | todo |
-| `--key-file` | string | identify registry client using this SSL key file | todo |
-| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | todo |
-| `--password` | string | registry password | via stdin or a temp file, never argv |
-| `--plain-http` |  | use insecure HTTP connections for the plugin download | todo |
-| `--username` | string | registry username | todo |
-| `--verify` |  | verify the plugin signature before installing (default true) | todo |
-| `--version` | string | specify a version constraint. If this is not specified, the latest version is installed | todo |
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | done |
+| `--cert-file` | string | identify registry client using this SSL certificate file | done |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the plugin download | done |
+| `--key-file` | string | identify registry client using this SSL key file | done |
+| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | done |
+| `--password` | string | registry password | n/a (Helm 4.3.0 ignores it for OCI plugins, `pkg/getter/ocigetter.go`; authenticate with `registry login`) |
+| `--plain-http` |  | use insecure HTTP connections for the plugin download | done |
+| `--username` | string | registry username | done |
+| `--verify` |  | verify the plugin signature before installing (default true) | done |
+| `--version` | string | specify a version constraint. If this is not specified, the latest version is installed | done |
 
 ## `helm plugin list`
 
@@ -288,7 +288,7 @@ Usage: `helm plugin list [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--type` | string | Plugin type | todo |
+| `--type` | string | Plugin type | done |
 
 ## `helm plugin package`
 
@@ -296,11 +296,11 @@ Usage: `helm plugin package [PATH] [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `-d, --destination` | string | location to write the plugin tarball. (default ".") | todo |
-| `--key` | string | name of the key to use when signing. Used if --sign is true | todo |
-| `--keyring` | string | location of a public keyring (default "~/.gnupg/pubring.gpg") | todo |
-| `--passphrase-file` | string | location of a file which contains the passphrase for the signing key. Use "-" to read from stdin. | todo |
-| `--sign` |  | use a PGP private key to sign this plugin (default true) | todo |
+| `-d, --destination` | string | location to write the plugin tarball. (default ".") | done |
+| `--key` | string | name of the key to use when signing. Used if --sign is true | done |
+| `--keyring` | string | location of a public keyring (default "~/.gnupg/pubring.gpg") | done |
+| `--passphrase-file` | string | location of a file which contains the passphrase for the signing key. Use "-" to read from stdin. | done |
+| `--sign` |  | use a PGP private key to sign this plugin (default true) | done |
 
 ## `helm plugin uninstall`
 
@@ -322,7 +322,7 @@ Usage: `helm plugin verify [PATH] [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--keyring` | string | keyring containing public keys (default "~/.gnupg/pubring.gpg") | todo |
+| `--keyring` | string | keyring containing public keys (default "~/.gnupg/pubring.gpg") | done |
 
 ## `helm pull`
 
@@ -368,14 +368,14 @@ Usage: `helm registry login [host] [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
-| `--cert-file` | string | identify registry client using this SSL certificate file | todo |
-| `--insecure` |  | allow connections to TLS registry without certs | todo |
-| `--key-file` | string | identify registry client using this SSL key file | todo |
-| `-p, --password` | string | registry password or identity token | via stdin or a temp file, never argv |
-| `--password-stdin` |  | read password or identity token from stdin | todo |
-| `--plain-http` |  | use insecure HTTP connections for the chart upload | todo |
-| `-u, --username` | string | registry username | todo |
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | done |
+| `--cert-file` | string | identify registry client using this SSL certificate file | done |
+| `--insecure` |  | allow connections to TLS registry without certs | done |
+| `--key-file` | string | identify registry client using this SSL key file | done |
+| `-p, --password` | string | registry password or identity token | done (via `--password-stdin`, never argv) |
+| `--password-stdin` |  | read password or identity token from stdin | done |
+| `--plain-http` |  | use insecure HTTP connections for the chart upload | done |
+| `-u, --username` | string | registry username | done |
 
 ## `helm registry logout`
 
@@ -390,17 +390,17 @@ Usage: `helm repo add [NAME] [URL] [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--allow-deprecated-repos` |  | by default, this command will not allow adding official repos that have been permanently deleted. This disables that behavior | todo |
-| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
-| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
-| `--force-update` |  | replace (overwrite) the repo if it already exists | todo |
-| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the repository | todo |
-| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
-| `--pass-credentials` |  | pass credentials to all domains | todo |
-| `--password` | string | chart repository password | via stdin or a temp file, never argv |
-| `--password-stdin` |  | read chart repository password from stdin | todo |
-| `--timeout` | duration | time to wait for the index file download to complete (default 2m0s) | todo |
-| `--username` | string | chart repository username | todo |
+| `--allow-deprecated-repos` |  | by default, this command will not allow adding official repos that have been permanently deleted. This disables that behavior | done |
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | done |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | done |
+| `--force-update` |  | replace (overwrite) the repo if it already exists | done |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the repository | done |
+| `--key-file` | string | identify HTTPS client using this SSL key file | done |
+| `--pass-credentials` |  | pass credentials to all domains | done |
+| `--password` | string | chart repository password | done (via `--password-stdin`, never argv) |
+| `--password-stdin` |  | read chart repository password from stdin | done |
+| `--timeout` | duration | time to wait for the index file download to complete (default 2m0s) | done |
+| `--username` | string | chart repository username | done |
 
 ## `helm repo index`
 
@@ -408,9 +408,9 @@ Usage: `helm repo index [DIR] [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--json` |  | output in JSON format | todo |
-| `--merge` | string | merge the generated index into the given index | todo |
-| `--url` | string | url of chart repository | todo |
+| `--json` |  | output in JSON format | done |
+| `--merge` | string | merge the generated index into the given index | done |
+| `--url` | string | url of chart repository | done |
 
 ## `helm repo list`
 
@@ -418,8 +418,8 @@ Usage: `helm repo list [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--no-headers` |  | suppress headers in the output | todo |
-| `-o, --output` | format | prints the output in the specified format. Allowed values: table, json, yaml (default table) | todo |
+| `--no-headers` |  | suppress headers in the output | n/a (table only; the typed output is JSON) |
+| `-o, --output` | format | prints the output in the specified format. Allowed values: table, json, yaml (default table) | n/a (typed output) |
 
 ## `helm repo remove`
 
@@ -434,7 +434,7 @@ Usage: `helm repo update [REPO1 [REPO2 ...]] [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--timeout` | duration | time to wait for the index file download to complete (default 2m0s) | todo |
+| `--timeout` | duration | time to wait for the index file download to complete (default 2m0s) | done |
 
 ## `helm rollback`
 
@@ -460,11 +460,11 @@ Usage: `helm search hub [KEYWORD] [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--endpoint` | string | Hub instance to query for charts (default "https://hub.helm.sh") | todo |
-| `--fail-on-no-result` |  | search fails if no results are found | todo |
-| `--list-repo-url` |  | print charts repository URL | todo |
-| `--max-col-width` | uint | maximum column width for output table (default 50) | todo |
-| `-o, --output` | format | prints the output in the specified format. Allowed values: table, json, yaml (default table) | todo |
+| `--endpoint` | string | Hub instance to query for charts (default "https://hub.helm.sh") | done |
+| `--fail-on-no-result` |  | search fails if no results are found | done |
+| `--list-repo-url` |  | print charts repository URL | n/a (table only; the JSON always carries the repository) |
+| `--max-col-width` | uint | maximum column width for output table (default 50) | n/a (table only) |
+| `-o, --output` | format | prints the output in the specified format. Allowed values: table, json, yaml (default table) | n/a (typed output) |
 
 ## `helm search repo`
 
@@ -472,13 +472,13 @@ Usage: `helm search repo [keyword] [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--devel` |  | use development versions (alpha, beta, and release candidate releases), too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | todo |
-| `--fail-on-no-result` |  | search fails if no results are found | todo |
-| `--max-col-width` | uint | maximum column width for output table (default 50) | todo |
-| `-o, --output` | format | prints the output in the specified format. Allowed values: table, json, yaml (default table) | todo |
-| `-r, --regexp` |  | use regular expressions for searching repositories you have added | todo |
-| `--version` | string | search using semantic versioning constraints on repositories you have added | todo |
-| `-l, --versions` |  | show the long listing, with each version of each chart on its own line, for repositories you have added | todo |
+| `--devel` |  | use development versions (alpha, beta, and release candidate releases), too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | done |
+| `--fail-on-no-result` |  | search fails if no results are found | done |
+| `--max-col-width` | uint | maximum column width for output table (default 50) | n/a (table only) |
+| `-o, --output` | format | prints the output in the specified format. Allowed values: table, json, yaml (default table) | n/a (typed output) |
+| `-r, --regexp` |  | use regular expressions for searching repositories you have added | done |
+| `--version` | string | search using semantic versioning constraints on repositories you have added | done |
+| `-l, --versions` |  | show the long listing, with each version of each chart on its own line, for repositories you have added | done |
 
 ## `helm show all`
 

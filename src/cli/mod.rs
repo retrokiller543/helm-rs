@@ -26,7 +26,14 @@
 mod classify;
 mod env;
 mod invocation;
+mod plugin;
+mod registry;
+mod repo;
+mod search;
 mod version;
+
+#[cfg(test)]
+mod testing;
 
 #[cfg(test)]
 mod tests;
@@ -45,7 +52,7 @@ use crate::command::Version;
 use crate::error::{Error, Result};
 use crate::options::GlobalOptions;
 
-pub(crate) use invocation::Invocation;
+pub(crate) use invocation::{Invocation, flags};
 
 /// A command the CLI backend can run: how to build its argv and how to read its stdout.
 pub(crate) trait CliCommand: Command {

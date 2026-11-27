@@ -1,0 +1,3 @@
+NAME 	VERSION	TYPE  	APIVERSION	PROVENANCE	SOURCE 
+hello	0.1.0  	cli/v1	v1        	local dev 	unknown
+oldie	1.2.3  	cli/v1	legacy    	unknown   	unknown

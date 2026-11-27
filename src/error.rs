@@ -62,6 +62,10 @@ pub enum Error {
     #[error(transparent)]
     Yaml(#[from] serde_norway::Error),
 
+    /// A command was built with a combination of fields Helm would reject or silently ignore.
+    #[error("invalid command: {0}")]
+    InvalidCommand(String),
+
     /// The backend does not handle this command (named by its type).
     #[error("the backend does not support {0}")]
     Unsupported(&'static str),

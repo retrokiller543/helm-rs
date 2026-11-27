@@ -1,0 +1,147 @@
+use std::path::PathBuf;
+use std::time::Duration;
+
+use serde::Deserialize;
+
+use crate::backend::Command;
+use crate::options::Secret;
+
+/// `helm repo add`: adds a chart repository to `repositories.yaml` and downloads its index.
+///
+/// The password reaches Helm through `--password-stdin` (never argv). Helm reads stdin only when a
+/// username is set, so a password without a username is rejected when the command is built.
+#[derive(Debug, Clone, PartialEq)]
+#[allow(clippy::struct_excessive_bools, reason = "one field per Helm flag")]
+pub struct RepoAdd {
+    /// The repository name (`NAME`); it must not contain `/`.
+    pub name: String,
+    /// The repository URL (`URL`).
+    pub url: String,
+    /// Flag `--username`: the chart repository username.
+    pub username: Option<String>,
+    /// Flag `--password-stdin`: the chart repository password, written to Helm's stdin.
+    pub password: Option<Secret>,
+    /// Flag `--pass-credentials`: pass credentials to all domains.
+    pub pass_credentials: bool,
+    /// Flag `--force-update`: replace the repository if it already exists.
+    pub force_update: bool,
+    /// Flag `--allow-deprecated-repos`: allow the permanently deleted official repositories.
+    pub allow_deprecated_repos: bool,
+    /// Flag `--timeout`: time to wait for the index download (Helm's default is 2m).
+    pub timeout: Option<Duration>,
+    /// Flag `--cert-file`: the SSL client certificate.
+    pub cert_file: Option<PathBuf>,
+    /// Flag `--key-file`: the SSL client key.
+    pub key_file: Option<PathBuf>,
+    /// Flag `--ca-file`: the CA bundle that verifies the server.
+    pub ca_file: Option<PathBuf>,
+    /// Flag `--insecure-skip-tls-verify`: skip the TLS certificate checks.
+    pub insecure_skip_tls_verify: bool,
+}
+
+impl RepoAdd {
+    /// Adds the repository `name` at `url` with Helm's defaults.
+    #[must_use]
+    pub fn new(name: impl Into<String>, url: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            url: url.into(),
+            username: None,
+            password: None,
+            pass_credentials: false,
+            force_update: false,
+            allow_deprecated_repos: false,
+            timeout: None,
+            cert_file: None,
+            key_file: None,
+            ca_file: None,
+            insecure_skip_tls_verify: false,
+        }
+    }
+}
+
+impl Command for RepoAdd {
+    type Output = ();
+}
+
+/// `helm repo index`: writes `index.yaml` for the packaged charts (`*.tgz`) in a directory. Read
+/// the result natively with [`Index::load`](crate::repo::Index::load).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RepoIndex {
+    /// The directory of packaged charts (`DIR`); `index.yaml` is written inside it.
+    pub dir: PathBuf,
+    /// Flag `--url`: the absolute URL charts are served from.
+    pub url: Option<String>,
+    /// Flag `--merge`: merge the generated index into this index file (local charts win).
+    pub merge: Option<PathBuf>,
+    /// Flag `--json`: write the index as JSON instead of YAML.
+    pub json: bool,
+}
+
+impl RepoIndex {
+    /// Indexes the charts in `dir`.
+    #[must_use]
+    pub fn new(dir: impl Into<PathBuf>) -> Self {
+        Self {
+            dir: dir.into(),
+            url: None,
+            merge: None,
+            json: false,
+        }
+    }
+}
+
+impl Command for RepoIndex {
+    type Output = ();
+}
+
+/// `helm repo list`: the configured chart repositories, requested as `-o json`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct RepoList;
+
+/// One configured repository (`repositoryElement` in `pkg/cmd/repo_list.go`, Helm v4.3.0).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct Repository {
+    /// The repository name.
+    pub name: String,
+    /// The repository URL.
+    pub url: String,
+}
+
+impl Command for RepoList {
+    type Output = Vec<Repository>;
+}
+
+/// `helm repo remove`: removes repositories and their cached indexes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RepoRemove {
+    /// The repositories to remove (`REPO1 [REPO2 ...]`); at least one.
+    pub names: Vec<String>,
+}
+
+impl RepoRemove {
+    /// Removes the named repositories.
+    #[must_use]
+    pub fn new(names: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        Self {
+            names: names.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+impl Command for RepoRemove {
+    type Output = ();
+}
+
+/// `helm repo update`: downloads the indexes of the repositories.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RepoUpdate {
+    /// The repositories to update (`[REPO1 [REPO2 ...]]`); empty updates all of them.
+    pub names: Vec<String>,
+    /// Flag `--timeout`: time to wait for each index download (Helm's default is 2m).
+    pub timeout: Option<Duration>,
+}
+
+impl Command for RepoUpdate {
+    type Output = ();
+}
