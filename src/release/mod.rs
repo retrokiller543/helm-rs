@@ -10,7 +10,7 @@
 pub mod chart;
 mod hook;
 mod kinds;
-mod time;
+pub(crate) mod time;
 
 #[cfg(feature = "kube")]
 pub mod store;

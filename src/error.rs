@@ -50,6 +50,11 @@ pub enum Error {
         message: String,
     },
 
+    /// The command cannot be expressed to Helm as given (for example a secret that Helm only
+    /// accepts on its command line); carries the reason.
+    #[error("invalid command: {0}")]
+    InvalidCommand(String),
+
     /// An I/O error.
     #[error(transparent)]
     Io(#[from] std::io::Error),

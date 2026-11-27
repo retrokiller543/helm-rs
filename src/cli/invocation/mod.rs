@@ -1,6 +1,7 @@
 use std::ffi::{OsStr, OsString};
 use std::fmt::Display;
 use std::io::{self, Write};
+use std::path::PathBuf;
 
 use tempfile::NamedTempFile;
 
@@ -37,6 +38,8 @@ macro_rules! flags {
         $inv.each($flag, &$o.$field)
     };
 }
+
+pub(crate) use flags;
 
 impl Invocation {
     /// Appends one argument.
@@ -87,6 +90,21 @@ impl Invocation {
         }
     }
 
+    /// Writes `contents` to a `0600` temporary file that lives as long as the invocation and
+    /// returns its path.
+    pub(crate) fn temp_file(&mut self, contents: &[u8]) -> Result<PathBuf> {
+        let mut temp = NamedTempFile::new()?;
+
+        temp.write_all(contents)?;
+        temp.flush()?;
+
+        let path = temp.path().to_path_buf();
+
+        self.temp_files.push(temp);
+
+        Ok(path)
+    }
+
     /// Applies the global options: flags as argv, the token and env-only settings as environment.
     pub(crate) fn globals(&mut self, o: &GlobalOptions) -> Result<()> {
         flags! { self, o;
@@ -135,22 +153,15 @@ impl Invocation {
 
     /// Appends the value sources as `-f` and `--set*` arguments in Helm's precedence order;
     /// in-memory documents go to `0600` temporary files kept alive with the invocation.
-    #[allow(
-        dead_code,
-        reason = "used by the install, upgrade, template and lint commands"
-    )]
     pub(crate) fn values(&mut self, values: &Values) -> Result<()> {
         for file in &values.files {
             match file {
                 ValuesFile::Path(path) => self.option("-f", Some(path)),
                 ValuesFile::Url(url) => self.option("-f", Some(url)),
                 ValuesFile::Json(value) => {
-                    let mut temp = NamedTempFile::new()?;
+                    let path = self.temp_file(&serde_json::to_vec(value)?)?;
 
-                    serde_json::to_writer(&mut temp, value)?;
-                    temp.flush()?;
-                    self.option("-f", Some(temp.path()));
-                    self.temp_files.push(temp);
+                    self.option("-f", Some(&path));
                 }
             }
         }

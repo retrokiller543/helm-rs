@@ -3,4 +3,5 @@
 mod helm {
     mod cli;
     mod manifest;
+    mod release;
 }

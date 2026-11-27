@@ -26,6 +26,7 @@
 mod classify;
 mod env;
 mod invocation;
+mod release;
 mod version;
 
 #[cfg(test)]

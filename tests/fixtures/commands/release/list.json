@@ -1,0 +1,1 @@
+[{"name":"broken","namespace":"prod","revision":"1","updated":"2026-11-27 20:38:24.418045507 +0100 CET","status":"failed","chart":"demo-0.1.0","app_version":"1.16.0"},{"name":"myrel","namespace":"prod","revision":"2","updated":"2026-11-27 21:00:00.123456789 +0100 CET","status":"deployed","chart":"demo-0.1.0","app_version":"1.16.0"}]

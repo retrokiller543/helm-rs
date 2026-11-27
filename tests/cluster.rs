@@ -2,5 +2,6 @@
 #![cfg(feature = "kube")]
 
 mod cluster {
+    mod release;
     mod store;
 }

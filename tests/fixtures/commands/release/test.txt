@@ -1,0 +1,10 @@
+NAME: myrel
+LAST DEPLOYED: Fri Nov 27 21:00:00 2026
+NAMESPACE: prod
+STATUS: deployed
+REVISION: 2
+DESCRIPTION: Upgrade complete
+TEST SUITE:     myrel-demo-test-connection
+Last Started:   Fri Nov 27 20:38:56 2026
+Last Completed: Fri Nov 27 20:38:56 2026
+Phase:          Succeeded
