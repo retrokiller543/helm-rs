@@ -12,6 +12,10 @@
 //! - `mock`: [`mock::Mock`], a scriptable backend for tests.
 //! - `kube`: native reads that need a cluster connection ([`release::store`]).
 
+//!
+//! See [`cli::Cli`] for a `no_run` example against a real Helm and [`mock::Mock`] for a
+//! runnable one.
+
 mod error;
 
 pub mod backend;
@@ -28,3 +32,9 @@ pub mod values;
 pub mod cli;
 #[cfg(feature = "mock")]
 pub mod mock;
+
+pub use backend::{Backend, Command, Execute};
+pub use error::{Error, Result};
+pub use helm::Helm;
+pub use options::{GlobalOptions, Secret};
+pub use values::Values;
