@@ -1,0 +1,5 @@
+replicaCount: 0
+mode: z
+image:
+  tag: x
+  extra: 1

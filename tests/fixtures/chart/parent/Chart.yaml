@@ -1,0 +1,22 @@
+apiVersion: v2
+name: parent
+description: A chart with subcharts
+version: 1.0.0
+kubeVersion: ">=1.25.0-0"
+keywords: [demo, "sub charts"]
+maintainers:
+  - name: Jane
+    email: jane@example.com
+annotations:
+  example.com/note: "a < b & c"
+dependencies:
+  - name: child
+    version: "~0.2.0"
+    repository: file://../child
+    condition: child.enabled
+    import-values:
+      - replicas
+  - name: child
+    version: "0.2.0"
+    repository: file://../child
+    alias: kid

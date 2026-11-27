@@ -1,0 +1,4 @@
+dependencies:
+  - name: child
+    version: 0.2.0
+    repository: file://../child

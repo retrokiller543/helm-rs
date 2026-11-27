@@ -1,0 +1,1 @@
+{"properties": {"a": {"$ref": "https://example.invalid/missing.json"}}}
