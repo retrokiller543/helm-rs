@@ -1,0 +1,6 @@
+dependencies:
+- name: sub
+  repository: file://./sub
+  version: 0.1.0
+digest: sha256:860b2863e493441782b4ff19d0f126c3d722dd1095f26489c6f7c767af679130
+generated: "2026-11-27T20:23:30.928845869+01:00"
