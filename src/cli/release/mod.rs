@@ -12,11 +12,12 @@ mod read;
 #[cfg(test)]
 mod tests;
 
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::de::DeserializeOwned;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::Invocation;
 use crate::command::{ChartPathOptions, ChartRef, Force};
@@ -96,7 +97,10 @@ fn chart_path(inv: &mut Invocation, chart: &ChartRef, o: &ChartPathOptions) -> R
         let host = reference.strip_prefix("oci://").unwrap_or(reference);
         let host = host.split('/').next().unwrap_or(host);
         let auth = STANDARD.encode(format!("{user}:{}", password.expose()));
-        let config = json!({ "auths": { host: { "auth": auth } } });
+        let mut config = read_registry_config(&effective_registry_config(inv))?;
+
+        config["auths"][host] = json!({ "auth": auth });
+
         let path = inv.temp_file(&serde_json::to_vec(&config)?)?;
 
         inv.option("--registry-config", Some(&path));
@@ -115,4 +119,62 @@ fn chart_path(inv: &mut Invocation, chart: &ChartRef, o: &ChartPathOptions) -> R
     inv.switch("--pass-credentials", o.pass_credentials);
 
     Ok(())
+}
+
+/// The registry config Helm would read: the last `--registry-config` of the invocation, else
+/// `registry/config.json` below `HELM_CONFIG_HOME`, `$XDG_CONFIG_HOME/helm` or the platform
+/// default (`pkg/helmpath/lazypath.go`, v4.3.0).
+fn effective_registry_config(inv: &Invocation) -> PathBuf {
+    let flag = inv
+        .args
+        .iter()
+        .rposition(|arg| arg == "--registry-config")
+        .and_then(|at| inv.args.get(at + 1));
+    let config_home = inv
+        .env
+        .iter()
+        .find(|(key, _)| key == "HELM_CONFIG_HOME")
+        .map(|(_, value)| PathBuf::from(value));
+    let xdg = std::env::var_os("XDG_CONFIG_HOME")
+        .filter(|value| !value.is_empty())
+        .map(|value| PathBuf::from(value).join("helm"));
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_default();
+    let platform = if cfg!(target_os = "macos") {
+        home.join("Library/Preferences/helm")
+    } else {
+        home.join(".config/helm")
+    };
+
+    match flag {
+        Some(path) => PathBuf::from(path),
+        None => config_home
+            .or(xdg)
+            .unwrap_or(platform)
+            .join("registry/config.json"),
+    }
+}
+
+/// Reads a docker-style registry config as a JSON object with an `auths` object; a missing file
+/// is an empty config. Other keys (credential helpers) are kept.
+fn read_registry_config(path: &Path) -> Result<Value> {
+    let mut config = match std::fs::read(path) {
+        Ok(bytes) => serde_json::from_slice(&bytes)?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => json!({}),
+        Err(e) => return Err(e.into()),
+    };
+
+    if !config.is_object() {
+        return Err(Error::InvalidCommand(format!(
+            "the registry config {} is not a JSON object",
+            path.display()
+        )));
+    }
+
+    if !config["auths"].is_object() {
+        config["auths"] = json!({});
+    }
+
+    Ok(config)
 }

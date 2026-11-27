@@ -1,366 +1,59 @@
 NAME: myrel
-LAST DEPLOYED: Fri Nov 27 21:00:00 2026
-NAMESPACE: prod
+LAST DEPLOYED: Fri Nov 27 19:51:47 2026
+NAMESPACE: helm-rs-seed
 STATUS: deployed
 REVISION: 2
-CHART: demo
+CHART: probe
 VERSION: 0.1.0
-APP_VERSION: 1.16.0
+APP_VERSION: 1.0.0
 DESCRIPTION: Upgrade complete
 USER-SUPPLIED VALUES:
-replicaCount: 2
+message: updated
 
 COMPUTED VALUES:
-affinity: {}
-autoscaling:
-  enabled: false
-  maxReplicas: 100
-  minReplicas: 1
-  targetCPUUtilizationPercentage: 80
-fullnameOverride: ""
-httpRoute:
-  annotations: {}
-  enabled: false
-  hostnames:
-  - chart-example.local
-  parentRefs:
-  - name: gateway
-    sectionName: http
-  rules:
-  - matches:
-    - path:
-        type: PathPrefix
-        value: /headers
-image:
-  pullPolicy: IfNotPresent
-  repository: nginx
-  tag: ""
-imagePullSecrets: []
-ingress:
-  annotations: {}
-  className: ""
-  enabled: false
-  hosts:
-  - host: chart-example.local
-    paths:
-    - path: /
-      pathType: ImplementationSpecific
-  tls: []
-livenessProbe:
-  httpGet:
-    path: /
-    port: http
-nameOverride: ""
-nodeSelector: {}
-podAnnotations: {}
-podLabels: {}
-podSecurityContext: {}
-readinessProbe:
-  httpGet:
-    path: /
-    port: http
-replicaCount: 2
-resources: {}
-securityContext: {}
-service:
-  port: 80
-  type: ClusterIP
-serviceAccount:
-  annotations: {}
-  automount: true
-  create: true
-  name: ""
-sub:
-  affinity: {}
-  autoscaling:
-    enabled: false
-    maxReplicas: 100
-    minReplicas: 1
-    targetCPUUtilizationPercentage: 80
-  fullnameOverride: ""
-  global: {}
-  httpRoute:
-    annotations: {}
-    enabled: false
-    hostnames:
-    - chart-example.local
-    parentRefs:
-    - name: gateway
-      sectionName: http
-    rules:
-    - matches:
-      - path:
-          type: PathPrefix
-          value: /headers
-  image:
-    pullPolicy: IfNotPresent
-    repository: nginx
-    tag: ""
-  imagePullSecrets: []
-  ingress:
-    annotations: {}
-    className: ""
-    enabled: false
-    hosts:
-    - host: chart-example.local
-      paths:
-      - path: /
-        pathType: ImplementationSpecific
-    tls: []
-  livenessProbe:
-    httpGet:
-      path: /
-      port: http
-  nameOverride: ""
-  nodeSelector: {}
-  podAnnotations: {}
-  podLabels: {}
-  podSecurityContext: {}
-  readinessProbe:
-    httpGet:
-      path: /
-      port: http
-  replicaCount: 1
-  resources: {}
-  securityContext: {}
-  service:
-    port: 80
-    type: ClusterIP
-  serviceAccount:
-    annotations: {}
-    automount: true
-    create: true
-    name: ""
-  tolerations: []
-  volumeMounts: []
-  volumes: []
-tolerations: []
-volumeMounts: []
-volumes: []
+failHook: false
+message: updated
 
 HOOKS:
 ---
-# Source: demo/templates/hooks.yaml
+# Source: probe/templates/hooks.yaml
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: myrel-demo-post
+  name: myrel-pre
   annotations:
-    "helm.sh/hook": post-install
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation
 data:
   a: b
 
 ---
-# Source: demo/templates/tests/test-connection.yaml
+# Source: probe/templates/tests/probe.yaml
 apiVersion: v1
 kind: Pod
 metadata:
-  name: "myrel-demo-test-connection"
-  labels:
-    helm.sh/chart: demo-0.1.0
-    app.kubernetes.io/name: demo
-    app.kubernetes.io/instance: myrel
-    app.kubernetes.io/version: "1.16.0"
-    app.kubernetes.io/managed-by: Helm
+  name: myrel-probe
   annotations:
     "helm.sh/hook": test
 spec:
-  containers:
-    - name: wget
-      image: busybox
-      command: ['wget']
-      args: ['myrel-demo:80']
   restartPolicy: Never
-
----
-# Source: demo/templates/hooks.yaml
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: myrel-demo-migrate
-  annotations:
-    "helm.sh/hook": pre-install,pre-upgrade
-    "helm.sh/hook-weight": "-5"
-    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
-    "helm.sh/hook-output-log-policy": hook-failed
-spec:
-  template:
-    spec:
-      restartPolicy: Never
-      containers:
-        - name: migrate
-          image: busybox
-          command: ["true"]
+  containers:
+    - name: probe
+      image: registry.k8s.io/coredns/coredns:v1.14.6
+      imagePullPolicy: IfNotPresent
+      args: ["-version"]
 
 MANIFEST:
 ---
-# Source: demo/charts/sub/templates/serviceaccount.yaml
+# Source: probe/templates/configmap.yaml
 apiVersion: v1
-kind: ServiceAccount
+kind: ConfigMap
 metadata:
-  name: myrel-sub
-  labels:
-    helm.sh/chart: sub-0.1.0
-    app.kubernetes.io/name: sub
-    app.kubernetes.io/instance: myrel
-    app.kubernetes.io/version: "1.16.0"
-    app.kubernetes.io/managed-by: Helm
-automountServiceAccountToken: true
-
----
-# Source: demo/templates/serviceaccount.yaml
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: myrel-demo
-  labels:
-    helm.sh/chart: demo-0.1.0
-    app.kubernetes.io/name: demo
-    app.kubernetes.io/instance: myrel
-    app.kubernetes.io/version: "1.16.0"
-    app.kubernetes.io/managed-by: Helm
-automountServiceAccountToken: true
-
----
-# Source: demo/charts/sub/templates/service.yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: myrel-sub
-  labels:
-    helm.sh/chart: sub-0.1.0
-    app.kubernetes.io/name: sub
-    app.kubernetes.io/instance: myrel
-    app.kubernetes.io/version: "1.16.0"
-    app.kubernetes.io/managed-by: Helm
-spec:
-  type: ClusterIP
-  ports:
-    - port: 80
-      targetPort: http
-      protocol: TCP
-      name: http
-  selector:
-    app.kubernetes.io/name: sub
-    app.kubernetes.io/instance: myrel
-
----
-# Source: demo/templates/service.yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: myrel-demo
-  labels:
-    helm.sh/chart: demo-0.1.0
-    app.kubernetes.io/name: demo
-    app.kubernetes.io/instance: myrel
-    app.kubernetes.io/version: "1.16.0"
-    app.kubernetes.io/managed-by: Helm
-spec:
-  type: ClusterIP
-  ports:
-    - port: 80
-      targetPort: http
-      protocol: TCP
-      name: http
-  selector:
-    app.kubernetes.io/name: demo
-    app.kubernetes.io/instance: myrel
-
----
-# Source: demo/charts/sub/templates/deployment.yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: myrel-sub
-  labels:
-    helm.sh/chart: sub-0.1.0
-    app.kubernetes.io/name: sub
-    app.kubernetes.io/instance: myrel
-    app.kubernetes.io/version: "1.16.0"
-    app.kubernetes.io/managed-by: Helm
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: sub
-      app.kubernetes.io/instance: myrel
-  template:
-    metadata:
-      labels:
-        helm.sh/chart: sub-0.1.0
-        app.kubernetes.io/name: sub
-        app.kubernetes.io/instance: myrel
-        app.kubernetes.io/version: "1.16.0"
-        app.kubernetes.io/managed-by: Helm
-    spec:
-      serviceAccountName: myrel-sub
-      containers:
-        - name: sub
-          image: "nginx:1.16.0"
-          imagePullPolicy: IfNotPresent
-          ports:
-            - name: http
-              containerPort: 80
-              protocol: TCP
-          livenessProbe:
-            httpGet:
-              path: /
-              port: http
-          readinessProbe:
-            httpGet:
-              path: /
-              port: http
-
----
-# Source: demo/templates/deployment.yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: myrel-demo
-  labels:
-    helm.sh/chart: demo-0.1.0
-    app.kubernetes.io/name: demo
-    app.kubernetes.io/instance: myrel
-    app.kubernetes.io/version: "1.16.0"
-    app.kubernetes.io/managed-by: Helm
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: demo
-      app.kubernetes.io/instance: myrel
-  template:
-    metadata:
-      labels:
-        helm.sh/chart: demo-0.1.0
-        app.kubernetes.io/name: demo
-        app.kubernetes.io/instance: myrel
-        app.kubernetes.io/version: "1.16.0"
-        app.kubernetes.io/managed-by: Helm
-    spec:
-      serviceAccountName: myrel-demo
-      containers:
-        - name: demo
-          image: "nginx:1.16.0"
-          imagePullPolicy: IfNotPresent
-          ports:
-            - name: http
-              containerPort: 80
-              protocol: TCP
-          livenessProbe:
-            httpGet:
-              path: /
-              port: http
-          readinessProbe:
-            httpGet:
-              path: /
-              port: http
+  name: myrel-cm
+data:
+  message: "updated"
 
 
 NOTES:
-1. Get the application URL by running these commands:
-  export POD_NAME=$(kubectl get pods --namespace prod -l "app.kubernetes.io/name=demo,app.kubernetes.io/instance=myrel" -o jsonpath="{.items[0].metadata.name}")
-  export CONTAINER_PORT=$(kubectl get pod --namespace prod $POD_NAME -o jsonpath="{.spec.containers[0].ports[0].containerPort}")
-  echo "Visit http://127.0.0.1:8080 to use your application"
-  kubectl --namespace prod port-forward $POD_NAME 8080:$CONTAINER_PORT
+message is updated

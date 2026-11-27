@@ -1,6 +1,8 @@
 apiVersion: v2
-name: cm
-description: One ConfigMap, for the release command tests.
+name: probe
+description: A ConfigMap and hooks that run from images a kind node already has, for the release command tests.
 type: application
 version: 0.1.0
 appVersion: "1.0.0"
+annotations:
+  example.com/purpose: tests

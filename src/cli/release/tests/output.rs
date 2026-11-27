@@ -34,13 +34,13 @@ fn history_output_has_typed_revisions_and_times() {
     assert_eq!(entries.len(), 2);
     assert_eq!(entries[0].revision, Revision(1));
     assert_eq!(entries[0].status, State::Superseded);
-    assert_eq!(entries[0].chart, "demo-0.1.0");
-    assert_eq!(entries[0].app_version, "1.16.0");
+    assert_eq!(entries[0].chart, "probe-0.1.0");
+    assert_eq!(entries[0].app_version, "1.0.0");
     assert_eq!(entries[1].status, State::Deployed);
     assert_eq!(entries[1].rollback_revision, Revision(0));
     assert_eq!(
         entries[1].updated.expect("time").to_string(),
-        "2026-11-27T20:00:00.123456789Z"
+        "2026-11-27T19:51:47.850690633Z"
     );
 }
 
@@ -54,10 +54,10 @@ fn list_output_parses_string_revisions_and_go_times() {
     assert_eq!(items[0].name, "broken");
     assert_eq!(items[0].status, State::Failed);
     assert_eq!(items[1].revision, Revision(2));
-    assert_eq!(items[1].namespace, "prod");
+    assert_eq!(items[1].namespace, "helm-rs-seed");
     assert_eq!(
         items[1].updated.expect("time").to_string(),
-        "2026-11-27T20:00:00.123456789Z"
+        "2026-11-27T19:51:47.850690633Z"
     );
     assert_eq!(
         List::new().parse(never.into()).expect("never")[0].updated,
@@ -96,31 +96,26 @@ fn get_outputs_are_typed() {
         .expect("notes");
 
     assert_eq!(metadata.name, "myrel");
-    assert_eq!(metadata.chart, "demo");
-    assert_eq!(metadata.app_version, "1.16.0");
-    assert_eq!(metadata.dependencies[0].name, "sub");
+    assert_eq!(metadata.chart, "probe");
+    assert_eq!(metadata.app_version, "1.0.0");
     assert_eq!(metadata.revision, Revision(2));
     assert_eq!(metadata.status, State::Deployed);
     assert_eq!(metadata.apply_method, Some(ApplyMethod::ServerSide));
     assert_eq!(
         metadata.deployed_at.expect("time").to_string(),
-        "2026-11-27T20:00:00Z"
+        "2026-11-27T19:51:47Z"
     );
-    assert_eq!(user, json!({"replicaCount": 2}));
-    assert_eq!(all["replicaCount"], 2);
-    assert_eq!(all["autoscaling"]["enabled"], false);
+    assert_eq!(user, json!({"message": "updated"}));
+    assert_eq!(all["message"], "updated");
+    assert_eq!(all["failHook"], false);
     assert_ne!(manifest.objects.len(), 0);
     assert!(manifest.objects.iter().all(|o| o.source.is_some()));
     assert_eq!(
         hooks.iter().map(|h| h.name.as_str()).collect::<Vec<_>>(),
-        [
-            "myrel-demo-post",
-            "myrel-demo-test-connection",
-            "myrel-demo-migrate"
-        ]
+        ["myrel-pre", "myrel-probe"]
     );
-    assert_eq!(hooks[2].weight, -5);
-    assert!(notes.starts_with("1. Get the application URL"));
+    assert_eq!(hooks[0].weight, -5);
+    assert!(notes.starts_with("message is updated"));
     assert_eq!(
         Some(notes.as_str()),
         Status::new("myrel")

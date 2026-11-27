@@ -1,7 +1,3 @@
 NOTES:
-1. Get the application URL by running these commands:
-  export POD_NAME=$(kubectl get pods --namespace prod -l "app.kubernetes.io/name=demo,app.kubernetes.io/instance=myrel" -o jsonpath="{.items[0].metadata.name}")
-  export CONTAINER_PORT=$(kubectl get pod --namespace prod $POD_NAME -o jsonpath="{.spec.containers[0].ports[0].containerPort}")
-  echo "Visit http://127.0.0.1:8080 to use your application"
-  kubectl --namespace prod port-forward $POD_NAME 8080:$CONTAINER_PORT
+message is updated
 

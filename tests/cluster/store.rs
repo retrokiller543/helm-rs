@@ -62,6 +62,8 @@ fn kubectl(args: &[&str]) {
 #[ignore = "needs a cluster"]
 async fn reads_the_records_helm_wrote_with_both_drivers() {
     let namespace = Namespace::create();
+    super::require_kind();
+
     let client = kube::Client::try_default().await.expect("cluster client");
 
     assert!(Path::new(CHART).is_dir(), "{CHART}");

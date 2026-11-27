@@ -1,4 +1,9 @@
 //! The release commands against the real `helm`, answered from the memory driver (no cluster).
+//!
+//! Helm 4.3.0 `pkg/cmd/root.go` calls `loadReleasesInMemory` when `HELM_DRIVER=memory`, and that
+//! function (same file) replaces the kube client with
+//! `&kubefake.PrintingKubeClient{Out: io.Discard}`, so install, upgrade, rollback, uninstall and
+//! `test` never reach a cluster; they only touch the in-memory release store.
 
 use std::path::PathBuf;
 
@@ -22,7 +27,7 @@ async fn helm(seed: &str) -> Helm<Cli> {
         .await
         .expect("helm 4 on PATH")
         .with_options(GlobalOptions {
-            namespace: Some("prod".into()),
+            namespace: Some("helm-rs-seed".into()),
             driver: Some(Driver::Memory),
             memory_driver_data: vec![seed],
             ..GlobalOptions::default()
@@ -65,10 +70,10 @@ async fn read_commands_answer_from_the_seeded_store() {
     assert_eq!(status.version, Revision(2));
     assert_eq!(old.version, Revision(1));
     assert_eq!(metadata.revision, Revision(2));
-    assert_eq!(values["replicaCount"], 2);
+    assert_eq!(values["message"], "updated");
     assert_ne!(manifest.objects.len(), 0);
-    assert_eq!(hooks.len(), 3);
-    assert!(notes.starts_with("1. Get the application URL"));
+    assert_eq!(hooks.len(), 2);
+    assert_eq!(notes, "message is updated\n");
     assert!(all.starts_with("NAME: myrel"));
 }
 

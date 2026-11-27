@@ -1,5 +1,10 @@
+use std::os::unix::fs::PermissionsExt;
+
+use tempfile::TempDir;
+
 use super::*;
 use crate::cli::release::go_duration;
+use crate::options::GlobalOptions;
 
 #[test]
 fn values_files_and_sets_follow_the_chart_flags() {
@@ -48,8 +53,7 @@ fn in_memory_values_reach_helm_through_a_private_file() {
     );
 }
 
-#[test]
-fn an_oci_password_goes_to_a_private_registry_config_and_never_to_argv() {
+fn oci_install() -> Install {
     let mut command = Install::new(
         ReleaseName::Named("web".into()),
         ChartRef::Oci("oci://registry.example:5000/charts/web".into()),
@@ -62,29 +66,98 @@ fn an_oci_password_goes_to_a_private_registry_config_and_never_to_argv() {
         ..ChartPathOptions::default()
     };
 
-    let inv = built(&command);
-    let args: Vec<String> = inv
-        .args
-        .iter()
-        .map(|arg| arg.to_string_lossy().into_owned())
-        .collect();
-    let at = args
-        .iter()
-        .position(|arg| arg == "--registry-config")
-        .expect("registry config");
-    let config: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(&args[at + 1]).expect("config")).expect("json");
+    command
+}
 
-    assert!(
-        !args
+#[test]
+fn an_oci_password_goes_to_a_private_copy_of_the_registry_config_and_never_to_argv() {
+    let dir = TempDir::new().expect("temp dir");
+    let other = json!({"auths": {"other.example": {"auth": "b3RoZXI="}}, "credsStore": "pass"});
+    let stale = json!({"auths": {"registry.example:5000": {"auth": "c3RhbGU="}}});
+    let mine = json!({"auth": "YWxpY2U6czNjcmV0"});
+    let file = |name: &str, content: &serde_json::Value| {
+        let path = dir.path().join(name);
+
+        fs::write(&path, content.to_string()).expect("write config");
+
+        path
+    };
+    let home = dir.path().join("home");
+
+    fs::create_dir_all(home.join("registry")).expect("home");
+    fs::write(home.join("registry/config.json"), other.to_string()).expect("home config");
+
+    let table: [(&str, GlobalOptions, serde_json::Value); 4] = [
+        (
+            "missing file starts empty",
+            GlobalOptions {
+                registry_config: Some(dir.path().join("absent.json")),
+                ..GlobalOptions::default()
+            },
+            json!({"auths": {"registry.example:5000": mine}}),
+        ),
+        (
+            "other registries are kept",
+            GlobalOptions {
+                registry_config: Some(file("other.json", &other)),
+                ..GlobalOptions::default()
+            },
+            json!({"auths": {"other.example": {"auth": "b3RoZXI="}, "registry.example:5000": mine}, "credsStore": "pass"}),
+        ),
+        (
+            "the chart registry's entry is replaced",
+            GlobalOptions {
+                registry_config: Some(file("stale.json", &stale)),
+                ..GlobalOptions::default()
+            },
+            json!({"auths": {"registry.example:5000": mine}}),
+        ),
+        (
+            "config home is used without a flag",
+            GlobalOptions {
+                config_home: Some(home),
+                ..GlobalOptions::default()
+            },
+            json!({"auths": {"other.example": {"auth": "b3RoZXI="}, "registry.example:5000": mine}, "credsStore": "pass"}),
+        ),
+    ];
+
+    for (label, options, expected) in table {
+        let command = oci_install();
+        let mut inv = Invocation::default();
+
+        inv.globals(&options).expect("globals");
+        command.build(&mut inv).expect("build");
+
+        let args: Vec<String> = inv
+            .args
             .iter()
-            .any(|arg| arg.contains("s3cret") || arg == "--password" || arg == "--username")
-    );
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect();
+        let at = args
+            .iter()
+            .rposition(|arg| arg == "--registry-config")
+            .expect("registry config");
+        let temp = PathBuf::from(&args[at + 1]);
+        let config: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&temp).expect("config")).expect("json");
+        let mode = fs::metadata(&temp).expect("metadata").permissions().mode() & 0o777;
+
+        assert_eq!(config, expected, "{label}");
+        assert_eq!(mode, 0o600, "{label}");
+        assert!(
+            !args
+                .iter()
+                .any(|arg| arg.contains("s3cret") || arg == "--password" || arg == "--username"),
+            "{label}"
+        );
+        assert!(args.contains(&"1.2.3".to_owned()), "{label}");
+    }
+
     assert_eq!(
-        config,
-        json!({"auths": {"registry.example:5000": {"auth": "YWxpY2U6czNjcmV0"}}})
+        fs::read_to_string(dir.path().join("other.json")).expect("untouched"),
+        other.to_string()
     );
-    assert!(args.contains(&"1.2.3".to_owned()));
 }
 
 #[test]

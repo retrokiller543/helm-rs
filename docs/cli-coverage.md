@@ -176,7 +176,7 @@ Usage: `helm install [NAME] [CHART] [flags]`
 | `--no-hooks` |  | prevent hooks from running during install | done |
 | `-o, --output` | format | prints the output in the specified format. Allowed values: table, json, yaml (default table) | n/a (typed output) |
 | `--pass-credentials` |  | pass credentials to all domains | done |
-| `--password` | string | chart repository password where to locate the requested chart | done (never argv: `oci://` charts get a temporary 0600 registry config, other charts are refused; see `ChartPathOptions`) |
+| `--password` | string | chart repository password where to locate the requested chart | done (never argv: `oci://` charts get a temporary 0600 copy of the registry config with their entry added, other charts are refused; see `ChartPathOptions`) |
 | `--plain-http` |  | use insecure HTTP connections for the chart download | done |
 | `--post-renderer` | postRendererString | the name of a postrenderer type plugin to be used for post rendering. If it exists, the plugin will be used | done |
 | `--post-renderer-args` | postRendererArgsSlice | an argument to the post-renderer (can specify multiple) (default []) | done |
@@ -701,7 +701,7 @@ Usage: `helm upgrade [RELEASE] [CHART] [flags]`
 | `--no-hooks` |  | disable pre/post upgrade hooks | done |
 | `-o, --output` | format | prints the output in the specified format. Allowed values: table, json, yaml (default table) | n/a (typed output) |
 | `--pass-credentials` |  | pass credentials to all domains | done |
-| `--password` | string | chart repository password where to locate the requested chart | done (never argv: `oci://` charts get a temporary 0600 registry config, other charts are refused; see `ChartPathOptions`) |
+| `--password` | string | chart repository password where to locate the requested chart | done (never argv: `oci://` charts get a temporary 0600 copy of the registry config with their entry added, other charts are refused; see `ChartPathOptions`) |
 | `--plain-http` |  | use insecure HTTP connections for the chart download | done |
 | `--post-renderer` | postRendererString | the name of a postrenderer type plugin to be used for post rendering. If it exists, the plugin will be used | done |
 | `--post-renderer-args` | postRendererArgsSlice | an argument to the post-renderer (can specify multiple) (default []) | done |

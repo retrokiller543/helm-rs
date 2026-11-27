@@ -1,1 +1,1 @@
-{"name":"myrel","chart":"demo","version":"0.1.0","appVersion":"1.16.0","dependencies":[{"name":"sub","version":"0.1.0","repository":"file://./sub","enabled":true}],"namespace":"prod","revision":2,"status":"deployed","deployedAt":"2026-11-27T21:00:00+01:00","applyMethod":"ssa"}
+{"name":"myrel","chart":"probe","version":"0.1.0","appVersion":"1.0.0","annotations":{"example.com/purpose":"tests"},"namespace":"helm-rs-seed","revision":2,"status":"deployed","deployedAt":"2026-11-27T19:51:47Z","applyMethod":"ssa"}
