@@ -33,7 +33,7 @@ kube = ["dep:kube", "dep:k8s-openapi"]
 mock = []
 # Resolve `http(s)://` and `file://` `$ref`s in values schemas, as Helm does. Off by default:
 # a chart's schema must not make validation fetch URLs or read local files unless asked to.
-schema-remote-refs = ["jsonschema/resolve-http", "jsonschema/tls-aws-lc-rs"]
+schema-remote-refs = ["jsonschema/resolve-http", "jsonschema/tls-ring"]
 
 [dependencies]
 base64 = "0.22"

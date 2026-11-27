@@ -20,7 +20,11 @@ mod yaml;
 
 use std::path::{Path, PathBuf};
 
+use jiff::Timestamp;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+
+use crate::go_json;
 
 pub use digest::{archive_digest, hash_dependencies, hash_dependencies_v2};
 pub use ignore::{HELM_IGNORE, IgnoreError, Rules};
@@ -79,6 +83,12 @@ pub enum Error {
         /// The limit that was exceeded, in bytes.
         limit: i64,
     },
+    /// A symlink in the chart directory leads back to a directory that is being walked.
+    #[error("symlink cycle in chart directory at {}", .path.display())]
+    SymlinkCycle {
+        /// The directory that was entered a second time.
+        path: PathBuf,
+    },
     /// A `.helmignore` rule is invalid.
     #[error("invalid .helmignore: {0}")]
     Ignore(#[from] IgnoreError),
@@ -95,34 +105,71 @@ pub enum Error {
 }
 
 /// A file of a chart: its path relative to the chart root, slash separated, and its bytes.
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// Serializes as Helm's `common.File` (`name`, base64 `data`, `modtime`).
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct File {
     /// Path relative to the chart root, for example `templates/deployment.yaml`.
+    #[serde(default)]
     pub name: String,
     /// Content, without a leading byte order mark.
+    #[serde(default, with = "go_json::bytes")]
     pub data: Vec<u8>,
+    /// The modification time Helm recorded; the loader leaves it unset.
+    #[serde(
+        default,
+        rename = "modtime",
+        with = "go_json::omit_zero",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub mod_time: Option<Timestamp>,
 }
 
-/// A loaded chart.
-#[derive(Debug, Clone, Default)]
+/// A chart: loaded from a directory or archive, or decoded from the chart embedded in a release
+/// record (Go `chart.Chart` JSON, which [`Serialize`] and [`Deserialize`] mirror exactly).
+///
+/// The record does not carry `values_raw` or the subcharts, so those stay empty after decoding.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Chart {
     /// `Chart.yaml`, validated and sanitised.
+    #[serde(default, deserialize_with = "go_json::null_default")]
     pub metadata: Metadata,
     /// `Chart.lock` (or `requirements.lock`).
+    #[serde(default)]
     pub lock: Option<Lock>,
-    /// Parsed `values.yaml` with Helm's YAML semantics; `{}` when absent.
+    /// The files under `templates/` (partials and `NOTES.txt` included).
+    #[serde(default, deserialize_with = "go_json::null_default")]
+    pub templates: Vec<File>,
+    /// Parsed `values.yaml` with Helm's YAML semantics; `{}` when absent (`null` in records of
+    /// charts without values).
+    #[serde(default)]
     pub values: Value,
-    /// The bytes of `values.yaml`, comments and all (what `helm show values` prints).
-    pub values_raw: Option<Vec<u8>>,
     /// The bytes of `values.schema.json`. Helm parses it only when validating, so loading does
     /// not fail on invalid JSON; see [`Chart::schema`].
+    #[serde(default, rename = "schema", with = "go_json::option_bytes")]
     pub schema_raw: Option<Vec<u8>>,
-    /// Files under `templates/` (partials and `NOTES.txt` included).
-    pub templates: Vec<File>,
+    /// The modification time of the schema (Go's zero time reads as `None`).
+    #[serde(default, rename = "schemamodtime", with = "go_json::always")]
+    pub schema_mod_time: Option<Timestamp>,
     /// Every other file, as in Helm: README, LICENSE, `crds/`, `*.prov` of subcharts, ...
     /// (v1 charts also keep `requirements.yaml` and `requirements.lock` here).
+    #[serde(default, deserialize_with = "go_json::null_default")]
     pub files: Vec<File>,
-    /// Subcharts from `charts/`, directories and `.tgz` archives, loaded recursively.
+    /// The modification time of the chart.
+    #[serde(
+        default,
+        rename = "modtime",
+        with = "go_json::omit_zero",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub mod_time: Option<Timestamp>,
+    /// The bytes of `values.yaml`, comments and all (what `helm show values` prints). Not part
+    /// of a release record.
+    #[serde(skip)]
+    pub values_raw: Option<Vec<u8>>,
+    /// Subcharts from `charts/`, directories and `.tgz` archives, loaded recursively. Helm keeps
+    /// them unexported, so a release record has none.
+    #[serde(skip)]
     pub dependencies: Vec<Chart>,
 }
 

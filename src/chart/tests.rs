@@ -60,7 +60,7 @@ fn schema_is_parsed_on_demand() {
 fn crds_are_manifest_files_under_crds() {
     let file = |name: &str| File {
         name: name.into(),
-        data: Vec::new(),
+        ..File::default()
     };
     let chart = Chart {
         files: [

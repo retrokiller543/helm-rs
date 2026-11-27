@@ -2,15 +2,13 @@
 //!
 //! [`Release`] mirrors the record exactly as Helm serializes it, both in release storage and in
 //! `helm status|install|upgrade -o json` (`pkg/release/v1/release.go`, `info.go`, `hook.go`,
-//! `pkg/release/common/status.go`, and the embedded chart in [`chart`]; all verified identical in
+//! `pkg/release/common/status.go`, and the embedded chart, [`crate::chart::Chart`]; all verified identical in
 //! Helm v4.3.0). [`Release::decode`]
 //! reads the storage encoding (`pkg/storage/driver/util.go`); the `store` module (feature
 //! `kube`) reads records from the cluster. Nothing here writes to the cluster.
 
-pub mod chart;
 mod hook;
 mod kinds;
-mod time;
 
 #[cfg(feature = "kube")]
 pub mod store;
@@ -28,7 +26,7 @@ use serde_json::Value;
 pub use hook::{Hook, HookExecution};
 pub use kinds::{ApplyMethod, DeletePolicy, HookEvent, HookPhase, OutputLogPolicy, Status};
 
-use self::time::{null_default, omit_zero};
+use crate::go_json::{null_default, omit_zero};
 
 /// The gzip magic Helm checks before decompressing (`magicGzip`).
 const GZIP_MAGIC: [u8; 3] = [0x1f, 0x8b, 0x08];
@@ -92,7 +90,7 @@ pub struct Release {
     pub info: Option<Info>,
     /// The chart that was released.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub chart: Option<chart::Chart>,
+    pub chart: Option<crate::chart::Chart>,
     /// The user-supplied values only, not the coalesced result (`null` when none).
     #[serde(default, skip_serializing_if = "Value::is_null")]
     pub config: Value,

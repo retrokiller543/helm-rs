@@ -69,7 +69,7 @@ fn directory_and_archive_load_the_same_chart() {
     assert_eq!(names(&dir.files), names(&tgz.files));
     assert!(names(&dir.files).contains(&".helmignore"));
     assert!(!names(&dir.files).contains(&"Chart.yaml"));
-    assert!(tgz.dependencies.is_empty());
+    assert_eq!(tgz.dependencies, Vec::<Chart>::new());
 }
 
 #[test]
@@ -414,4 +414,44 @@ fn directory_errors() {
         load(root, 100).expect_err("too large"),
         Error::Archive(m) if m == "error reading big: chart exceeds maximum decompressed size of 100 bytes"
     ));
+}
+
+#[cfg(unix)]
+#[test]
+fn symlinks_are_followed_but_a_cycle_is_an_error() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let root = dir.path();
+
+    std::fs::write(root.join("Chart.yaml"), CHART_YAML).expect("written");
+    std::fs::create_dir_all(root.join("docs")).expect("dirs");
+    std::fs::write(root.join("docs/guide.md"), "x").expect("written");
+    std::os::unix::fs::symlink("docs", root.join("alias")).expect("symlink");
+
+    let chart = Chart::load(root).expect("a symlink to a sibling directory loads");
+
+    assert_eq!(names(&chart.files), ["alias/guide.md", "docs/guide.md"]);
+
+    std::os::unix::fs::symlink("..", root.join("docs/up")).expect("symlink");
+
+    assert!(matches!(
+        Chart::load(root).expect_err("cycle"),
+        Error::SymlinkCycle { path } if path.ends_with("up")
+    ));
+}
+
+#[cfg(unix)]
+#[test]
+fn irregular_files_are_rejected() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let root = dir.path();
+
+    std::fs::write(root.join("Chart.yaml"), CHART_YAML).expect("written");
+
+    let _socket = std::os::unix::net::UnixListener::bind(root.join("sock")).expect("socket");
+    let error = Chart::load(root).expect_err("irregular");
+
+    assert!(
+        matches!(&error, Error::Archive(m) if m.contains("cannot load irregular file") && m.contains("sock")),
+        "{error}"
+    );
 }

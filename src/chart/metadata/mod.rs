@@ -38,12 +38,14 @@ pub struct Dependency {
     pub condition: String,
     /// Tags grouping dependencies for enabling together.
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "crate::go_json::null_default")]
     pub tags: Vec<String>,
     /// Whether the chart is loaded.
     #[serde(skip_serializing_if = "is_false")]
     pub enabled: bool,
     /// Values to import: a child key string, or a `{child, parent}` mapping.
     #[serde(rename = "import-values", skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "crate::go_json::null_default")]
     pub import_values: Vec<Value>,
     /// Alias the dependency is rendered under.
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -63,6 +65,7 @@ pub struct Metadata {
     pub home: String,
     /// Source code URLs.
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "crate::go_json::null_default")]
     pub sources: Vec<String>,
     /// Chart version, semver 2 (leniently: `1`, `v1.2` are accepted). Required.
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -72,9 +75,11 @@ pub struct Metadata {
     pub description: String,
     /// Keywords.
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "crate::go_json::null_default")]
     pub keywords: Vec<String>,
     /// Maintainers.
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "crate::go_json::null_default")]
     pub maintainers: Vec<Option<Maintainer>>,
     /// Icon URL.
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -96,12 +101,14 @@ pub struct Metadata {
     pub deprecated: bool,
     /// Annotations, uninterpreted by Helm.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    #[serde(deserialize_with = "crate::go_json::null_default")]
     pub annotations: std::collections::BTreeMap<String, String>,
     /// Semver constraint on the Kubernetes version.
     #[serde(rename = "kubeVersion", skip_serializing_if = "String::is_empty")]
     pub kube_version: String,
     /// Dependencies (apiVersion v2; v1 charts use `requirements.yaml`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(deserialize_with = "crate::go_json::null_default")]
     pub dependencies: Vec<Option<Dependency>>,
     /// `application` (default) or `library`.
     #[serde(rename = "type", skip_serializing_if = "String::is_empty")]
@@ -113,11 +120,13 @@ pub struct Metadata {
 #[serde(default)]
 pub struct Lock {
     /// When the lock was generated, RFC 3339 text (Go's `time.Time`).
+    #[serde(deserialize_with = "crate::go_json::null_default")]
     pub generated: String,
     /// `sha256:` hash of the requested and locked dependencies; see
     /// [`hash_dependencies`](super::digest::hash_dependencies).
     pub digest: String,
     /// Locked dependencies.
+    #[serde(deserialize_with = "crate::go_json::null_default")]
     pub dependencies: Vec<Option<Dependency>>,
 }
 

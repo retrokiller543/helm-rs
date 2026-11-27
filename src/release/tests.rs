@@ -52,7 +52,7 @@ fn fixture_carries_every_part_of_the_record() {
     let release = fixture();
     let info = release.info.as_ref().expect("info");
     let chart = release.chart.as_ref().expect("chart");
-    let metadata = chart.metadata.as_ref().expect("metadata");
+    let metadata = &chart.metadata;
 
     assert_eq!(release.name, "myrel");
     assert_eq!(release.namespace, "prod");
@@ -62,8 +62,11 @@ fn fixture_carries_every_part_of_the_record() {
     assert!(info.first_deployed.is_some());
     assert!(info.notes.starts_with("1. Get the application URL"));
     assert_eq!(metadata.name, "demo");
-    assert_eq!(metadata.dependencies[0].name, "sub");
-    assert!(chart.lock.as_ref().expect("lock").generated.is_some());
+    assert_eq!(
+        metadata.dependencies[0].as_ref().expect("dependency").name,
+        "sub"
+    );
+    assert_ne!(chart.lock.as_ref().expect("lock").generated, "");
     assert_eq!(chart.schema_mod_time, None);
     assert!(
         chart
@@ -315,7 +318,7 @@ fn null_collections_read_as_empty() {
     let chart = release.chart.expect("chart");
 
     assert_eq!(release.hooks.len(), 0);
-    assert!(chart.templates.is_empty() && chart.files.is_empty() && chart.schema.is_empty());
+    assert!(chart.templates.is_empty() && chart.files.is_empty() && chart.schema_raw.is_none());
 }
 
 /// A record Helm 4.3.0 wrote to the kind cluster and what it must decode to.
@@ -371,7 +374,7 @@ fn decodes_records_helm_wrote_to_a_cluster() {
         let manifest = crate::manifest::Manifest::parse(&release.manifest).expect("manifest");
         let chart = release.chart.as_ref().expect("chart");
         let info = release.info.as_ref().expect("info");
-        let metadata = chart.metadata.as_ref().expect("metadata");
+        let metadata = &chart.metadata;
 
         assert_eq!(release.name, name, "{file}");
         assert_eq!(release.version, Revision(revision), "{file}");
