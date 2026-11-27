@@ -29,6 +29,7 @@ pub mod release;
 pub mod repo;
 pub mod schema;
 pub mod values;
+pub mod version;
 
 #[cfg(feature = "cli")]
 pub mod cli;

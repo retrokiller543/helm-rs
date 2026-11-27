@@ -12,7 +12,7 @@ mod version;
 pub use env::Env;
 pub use plugin::{
     Passphrase, Plugin, PluginInstall, PluginList, PluginPackage, PluginUninstall, PluginUpdate,
-    PluginVerify,
+    PluginVerification, PluginVerify,
 };
 pub use registry::{RegistryLogin, RegistryLogout};
 pub use repo::{RepoAdd, RepoIndex, RepoList, RepoRemove, RepoUpdate, Repository};

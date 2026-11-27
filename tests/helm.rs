@@ -9,4 +9,5 @@ mod helm {
     mod registry;
     mod repo;
     mod search;
+    mod server;
 }

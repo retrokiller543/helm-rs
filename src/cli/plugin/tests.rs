@@ -189,3 +189,28 @@ fn the_plugin_table_tolerates_empty_cells_and_rejects_other_shapes() {
     assert!(parse_plugins("NAME\tOTHER\n").is_err());
     assert!(parse_plugins(&format!("{header}a\tb\n")).is_err());
 }
+
+#[test]
+fn the_verify_report_is_parsed_from_a_real_capture() {
+    let stdout = "Signed by: helm-rs test plain <plain@example.invalid>\n\
+        Using Key With Fingerprint: 8AE6B7E9A038BB3BC854770CEE9433C39DCCC623\n\
+        Plugin Hash Verified: sha256:d536\n";
+    let verified = PluginVerify::new("p.tgz")
+        .parse(stdout.to_owned())
+        .expect("parses");
+
+    assert_eq!(
+        verified.signed_by,
+        ["helm-rs test plain <plain@example.invalid>"]
+    );
+    assert_eq!(
+        verified.fingerprint,
+        "8AE6B7E9A038BB3BC854770CEE9433C39DCCC623"
+    );
+    assert_eq!(verified.hash, "sha256:d536");
+    assert!(
+        PluginVerify::new("p.tgz")
+            .parse("Signed by: x\n".to_owned())
+            .is_err()
+    );
+}

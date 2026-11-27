@@ -19,7 +19,10 @@ pub struct RepoAdd {
     pub url: String,
     /// Flag `--username`: the chart repository username.
     pub username: Option<String>,
-    /// Flag `--password-stdin`: the chart repository password, written to Helm's stdin.
+    /// Flag `--password-stdin`: the chart repository password, written to Helm's stdin and never
+    /// to argv. Helm stores it in plain text in `repositories.yaml` (`password:` next to the
+    /// repository), so that file is as sensitive as the password; Helm reads it from stdin only
+    /// when a username is also set.
     pub password: Option<Secret>,
     /// Flag `--pass-credentials`: pass credentials to all domains.
     pub pass_credentials: bool,

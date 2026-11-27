@@ -1,19 +1,18 @@
 //! A chart repository's `index.yaml`, read natively.
 //!
 //! Mirrors `pkg/repo/v1/index.go` (Helm v4.3.0): the data model, the loader (YAML or JSON, entries
-//! sorted newest first) and the `Get` lookup. Two differences: entries are not validated the way
-//! Helm drops invalid ones, and a version constraint uses the `semver` crate's requirement syntax
-//! (`>=1.2.0, <2.0.0`, `^1`, `1.*`) rather than Masterminds' (`>=1.2.0 <2.0.0`, `||`, ranges);
-//! an exact version string always matches first, as in Helm.
+//! sorted newest first) and the `Get` lookup, with Masterminds semver constraints
+//! ([`version`](crate::version)). One difference: entries are not validated the way Helm drops
+//! invalid ones.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
 use jiff::Timestamp;
-use semver::{Version, VersionReq};
 use serde::{Deserialize, Deserializer};
 
 use crate::chart::Metadata;
+use crate::version::{Constraints, Version};
 
 #[cfg(test)]
 mod tests;
@@ -52,13 +51,13 @@ pub enum Error {
         version: String,
     },
 
-    /// The requested constraint is not a valid version requirement.
+    /// The requested constraint does not parse.
     #[error("invalid version constraint {constraint:?}: {source}")]
     InvalidConstraint {
         /// The constraint as given.
         constraint: String,
         /// Why it did not parse.
-        source: semver::Error,
+        source: crate::version::Error,
     },
 }
 
@@ -123,11 +122,6 @@ fn entries<'de, D: Deserializer<'de>>(
         .collect())
 }
 
-/// Parses a chart version leniently: a leading `v` is accepted, as in Helm.
-fn parse_version(version: &str) -> Option<Version> {
-    Version::parse(version.trim_start_matches('v')).ok()
-}
-
 impl Index {
     /// Reads an index file (`LoadIndexFile`): YAML or JSON, versions sorted newest first.
     pub fn load(path: impl AsRef<Path>) -> Result<Self, Error> {
@@ -156,7 +150,13 @@ impl Index {
     pub fn sort_entries(&mut self) {
         for versions in self.entries.values_mut() {
             versions.sort_by(|a, b| {
-                parse_version(&b.metadata.version).cmp(&parse_version(&a.metadata.version))
+                let a = Version::parse(&a.metadata.version).ok();
+                let b = Version::parse(&b.metadata.version).ok();
+
+                match (a, b) {
+                    (Some(a), Some(b)) => b.compare(&a),
+                    (a, b) => b.is_some().cmp(&a.is_some()),
+                }
             });
         }
     }
@@ -177,24 +177,25 @@ impl Index {
             return Err(not_found());
         }
 
+        let requirement = if version.is_empty() {
+            Constraints::parse("*")
+        } else {
+            Constraints::parse(version)
+        }
+        .map_err(|source| Error::InvalidConstraint {
+            constraint: version.to_owned(),
+            source,
+        })?;
+
         if !version.is_empty()
             && let Some(exact) = versions.iter().find(|v| v.metadata.version == version)
         {
             return Ok(exact);
         }
 
-        let requirement = if version.is_empty() {
-            VersionReq::STAR
-        } else {
-            VersionReq::parse(version).map_err(|source| Error::InvalidConstraint {
-                constraint: version.to_owned(),
-                source,
-            })?
-        };
-
         versions
             .iter()
-            .find(|v| parse_version(&v.metadata.version).is_some_and(|v| requirement.matches(&v)))
+            .find(|v| Version::parse(&v.metadata.version).is_ok_and(|v| requirement.matches(&v)))
             .ok_or_else(not_found)
     }
 

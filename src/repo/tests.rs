@@ -97,8 +97,10 @@ fn get_picks_exact_then_constraint_and_skips_prereleases() {
         ("web", "2.0.0-rc.1", "2.0.0-rc.1"),
         ("web", "^1", "v1.5.0"),
         ("web", "<2.1.0", "v1.5.0"),
+        ("web", ">=1.0.0 <1.5.0", "1.0.0"),
         ("web", ">=1.0.0, <1.5.0", "1.0.0"),
-        ("web", "not-semver", "not-semver"),
+        ("web", "^9 || 2.1.x", "2.1.0"),
+        ("web", "1", "v1.5.0"),
     ];
 
     for (name, version, expected) in table {
@@ -107,6 +109,10 @@ fn get_picks_exact_then_constraint_and_skips_prereleases() {
         assert_eq!(found.metadata.version, expected, "{name} {version}");
     }
 
+    assert!(matches!(
+        index.get("web", "not-semver"),
+        Err(Error::InvalidConstraint { .. })
+    ));
     assert!(index.has("web", "1.0.0"));
     assert!(!index.has("web", "9.9.9"));
 }

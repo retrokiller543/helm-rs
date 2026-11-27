@@ -1,12 +1,14 @@
 //! `repo` commands against the real `helm`, in an isolated home.
 
+use std::collections::HashMap;
 use std::fs;
 
 use helm_rs::Error;
-use helm_rs::command::{RepoAdd, RepoIndex, RepoList, RepoRemove, RepoUpdate};
+use helm_rs::command::{RepoAdd, RepoIndex, RepoList, RepoRemove, RepoUpdate, SearchRepo};
 use helm_rs::repo::Index;
 
 use super::home::{Home, copy, copy_dir, fixtures};
+use super::server::{Server, basic};
 
 fn configured() -> Home {
     let home = Home::new();
@@ -143,4 +145,78 @@ async fn repo_index_of_a_missing_directory_fails() {
             .await
             .is_err()
     );
+}
+
+fn private_repository() -> Server {
+    let repo = fixtures().join("repo");
+    let index = fs::read_to_string(repo.join("index.yaml")).expect("index");
+    let routes = HashMap::from([
+        ("/index.yaml".to_owned(), index.into_bytes()),
+        (
+            "/demo-0.2.0.tgz".to_owned(),
+            fs::read(repo.join("charts/demo-0.2.0.tgz")).expect("chart"),
+        ),
+    ]);
+
+    Server::start(routes, Some(basic("robot", "hunter2")))
+}
+
+#[tokio::test]
+#[ignore = "needs helm 4"]
+async fn a_private_repository_is_added_updated_and_searched() {
+    let server = private_repository();
+    let url = format!("http://{}", server.host);
+    let home = Home::new();
+    let helm = home.helm().await;
+    let add = |password: &str| RepoAdd {
+        username: Some("robot".into()),
+        password: Some(password.into()),
+        ..RepoAdd::new("private", &url)
+    };
+
+    assert!(matches!(
+        helm.run(add("wrong")).await,
+        Err(Error::Backend { stderr, .. }) if stderr.contains("401")
+    ));
+    assert!(
+        server
+            .authorizations("/index.yaml")
+            .contains(&Some(basic("robot", "wrong")))
+    );
+    assert_eq!(helm.run(RepoList).await.expect("list").len(), 0);
+
+    helm.run(add("hunter2")).await.expect("add");
+
+    let listed = helm.run(RepoList).await.expect("list");
+    let stored = fs::read_to_string(home.config().join("repositories.yaml")).expect("file");
+
+    assert_eq!(listed.len(), 1);
+    assert_eq!(
+        (listed[0].name.as_str(), listed[0].url.as_str()),
+        ("private", url.as_str())
+    );
+    assert!(stored.contains("username: robot"), "{stored}");
+    assert!(stored.contains("password: hunter2"), "{stored}");
+    assert!(
+        server
+            .authorizations("/index.yaml")
+            .contains(&Some(basic("robot", "hunter2")))
+    );
+
+    let before = server.authorizations("/index.yaml").len();
+
+    helm.run(RepoUpdate::default()).await.expect("update");
+
+    assert!(server.authorizations("/index.yaml").len() > before);
+    let found = helm
+        .run(SearchRepo {
+            keyword: Some("private/demo".into()),
+            ..SearchRepo::default()
+        })
+        .await
+        .expect("search");
+
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].name, "private/demo");
+    assert_eq!(found[0].version, "0.2.0");
 }

@@ -176,8 +176,19 @@ impl Command for PluginUpdate {
     type Output = ();
 }
 
+/// What a successful `helm plugin verify` reports (`pkg/cmd/plugin_verify.go`, Helm v4.3.0).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PluginVerification {
+    /// The identities of the signing key (`Signed by:` lines), for example `Name <mail>`.
+    pub signed_by: Vec<String>,
+    /// The fingerprint of the signing key, upper-case hex.
+    pub fingerprint: String,
+    /// The verified tarball hash, for example `sha256:...`.
+    pub hash: String,
+}
+
 /// `helm plugin verify`: verifies a plugin tarball against its `.prov` file. Failure is the error;
-/// success returns nothing.
+/// success returns the signer and the verified hash.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginVerify {
     /// The plugin tarball (`PATH`); `PATH.prov` must sit next to it.
@@ -198,5 +209,5 @@ impl PluginVerify {
 }
 
 impl Command for PluginVerify {
-    type Output = ();
+    type Output = PluginVerification;
 }

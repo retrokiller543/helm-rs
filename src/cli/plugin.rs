@@ -1,7 +1,7 @@
 use super::{CliCommand, Invocation, flags};
 use crate::command::{
     Passphrase, Plugin, PluginInstall, PluginList, PluginPackage, PluginUninstall, PluginUpdate,
-    PluginVerify,
+    PluginVerification, PluginVerify,
 };
 use crate::error::{Error, Result};
 
@@ -180,7 +180,27 @@ impl CliCommand for PluginVerify {
         Ok(())
     }
 
-    fn parse(&self, _stdout: String) -> Result<()> {
-        Ok(())
+    fn parse(&self, stdout: String) -> Result<PluginVerification> {
+        let signed_by: Vec<String> = stdout
+            .lines()
+            .filter_map(|line| line.strip_prefix("Signed by: "))
+            .map(str::to_owned)
+            .collect();
+        let field = |prefix: &str| {
+            stdout
+                .lines()
+                .find_map(|line| line.strip_prefix(prefix))
+                .map(str::to_owned)
+                .ok_or_else(|| Error::Parse {
+                    command: "helm plugin verify",
+                    message: format!("no {prefix:?} line in {stdout:?}"),
+                })
+        };
+
+        Ok(PluginVerification {
+            signed_by,
+            fingerprint: field("Using Key With Fingerprint: ")?,
+            hash: field("Plugin Hash Verified: ")?,
+        })
     }
 }
