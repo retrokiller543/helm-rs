@@ -186,11 +186,11 @@ async fn stdin_and_in_memory_values_are_delivered() {
 }
 
 #[test]
-fn only_helm_variables_are_stripped() {
+fn only_helm_variables_are_stripped_and_kubeconfig_is_inherited() {
     for (key, stale) in [
         ("HELM_DEBUG", true),
         ("HELM_KUBETOKEN", true),
-        ("KUBECONFIG", true),
+        ("KUBECONFIG", false),
         ("PATH", false),
         ("HOME", false),
         ("MY_HELM_X", false),

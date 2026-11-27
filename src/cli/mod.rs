@@ -1,10 +1,12 @@
 //! The `helm` binary backend.
 //!
 //! [`Cli`] runs the `helm` executable (Helm 4 only) once per command. Every run inherits the parent
-//! environment (exec credential plugins need `PATH` and `HOME`), except that all `HELM_*` and
-//! `KUBECONFIG` variables are removed first; the [`GlobalOptions`] then set what Helm should see,
-//! so a run does not depend on the caller's shell. The kube token travels only as
-//! `HELM_KUBETOKEN`, never in argv.
+//! environment (exec credential plugins need `PATH` and `HOME`), except that all `HELM_*`
+//! variables are removed first; the [`GlobalOptions`] then set what Helm should see, so a run does
+//! not depend on the caller's Helm settings. `KUBECONFIG` is inherited: without
+//! [`GlobalOptions::kubeconfig`], helm resolves the cluster exactly like `kubectl` and
+//! `kube::Client::try_default` in the same process, so the two never target different clusters.
+//! The kube token travels only as `HELM_KUBETOKEN`, never in argv.
 //!
 //! Cancellation: dropping the future of a read-only command kills the process. Commands that
 //! mutate a release ([`CliCommand::MUTATES`]) are not killed on drop and run to completion in the
@@ -104,9 +106,9 @@ impl<C: CliCommand> Execute<C> for Cli {
     }
 }
 
-/// True for the variables Helm reads that a run must not inherit: `HELM_*` and `KUBECONFIG`.
+/// True for the variables a run must not inherit: `HELM_*`, which [`GlobalOptions`] models.
 fn is_helm_var(key: &OsStr) -> bool {
-    key == "KUBECONFIG" || key.to_string_lossy().starts_with("HELM_")
+    key.to_string_lossy().starts_with("HELM_")
 }
 
 /// Runs one command: builds the invocation, spawns `binary`, classifies failures, parses stdout.

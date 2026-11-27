@@ -88,7 +88,8 @@ impl Driver {
 /// Settings applied to every command. `None`/`false`/empty means "leave to Helm's default".
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct GlobalOptions {
-    /// Flag `--kubeconfig`.
+    /// Flag `--kubeconfig`. When unset, helm reads `KUBECONFIG` from the environment, then
+    /// `~/.kube/config`, the same resolution as `kubectl` and `kube::Client::try_default`.
     pub kubeconfig: Option<PathBuf>,
     /// Flag `--kube-context`.
     pub kube_context: Option<String>,
