@@ -1,0 +1,746 @@
+# Helm CLI coverage (helm v4.3.0)
+
+Generated from `helm <cmd> --help` of the local helm v4.3.0. It is the checklist for helm-rs's first goal: every command and flag the CLI backend can drive. `completion` and `help` are left out (interactive/meta). Status column: `todo` / `done` / `n/a` (with a reason).
+
+46 leaf commands, 440 command flags, 20 global flags.
+
+## Global flags
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--burst-limit` | int | client-side default throttling limit (default 100) | done |
+| `--color` | string | use colored output (never, auto, always) (default "auto") | done |
+| `--colour` | string | use colored output (never, auto, always) (default "auto") | done (alias of `--color`) |
+| `--content-cache` | string | path to the directory containing cached content (e.g. charts) (default "~/.cache/helm/content") | done |
+| `--debug` |  | enable verbose output | done |
+| `-h, --help` |  | help for helm | n/a (interactive help) |
+| `--kube-apiserver` | string | the address and the port for the Kubernetes API server | done |
+| `--kube-as-group` | stringArray | group to impersonate for the operation, this flag can be repeated to specify multiple groups. | done |
+| `--kube-as-user` | string | username to impersonate for the operation | done |
+| `--kube-ca-file` | string | the certificate authority file for the Kubernetes API server connection | done |
+| `--kube-context` | string | name of the kubeconfig context to use | done |
+| `--kube-insecure-skip-tls-verify` |  | if true, the Kubernetes API server's certificate will not be checked for validity. This will make your HTTPS connections insecure | done |
+| `--kube-tls-server-name` | string | server name to use for Kubernetes API server certificate validation. If it is not provided, the hostname used to contact the server is used | done |
+| `--kube-token` | string | bearer token used for authentication | via env `HELM_KUBETOKEN`, never argv |
+| `--kubeconfig` | string | path to the kubeconfig file | done |
+| `-n, --namespace` | string | namespace scope for this request | done |
+| `--qps` | float32 | queries per second used when communicating with the Kubernetes API, not including bursting | done |
+| `--registry-config` | string | path to the registry config file (default "~/.config/helm/registry/config.json") | done |
+| `--repository-cache` | string | path to the directory containing cached repository indexes (default "~/.cache/helm/repository") | done |
+| `--repository-config` | string | path to the file containing repository names and URLs (default "~/.config/helm/repositories.yaml") | done |
+
+## `helm create`
+
+Usage: `helm create NAME [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `-p, --starter` | string | the name or absolute path to Helm starter scaffold | todo |
+
+## `helm dependency build`
+
+Usage: `helm dependency build CHART [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
+| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
+| `--keyring` | string | keyring containing public keys (default "~/.gnupg/pubring.gpg") | todo |
+| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
+| `--skip-refresh` |  | do not refresh the local repository cache | todo |
+| `--username` | string | chart repository username where to locate the requested chart | todo |
+| `--verify` |  | verify the packages against signatures | todo |
+
+## `helm dependency list`
+
+Usage: `helm dependency list CHART [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--max-col-width` | uint | maximum column width for output table (default 80) | todo |
+
+## `helm dependency update`
+
+Usage: `helm dependency update CHART [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
+| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
+| `--keyring` | string | keyring containing public keys (default "~/.gnupg/pubring.gpg") | todo |
+| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
+| `--skip-refresh` |  | do not refresh the local repository cache | todo |
+| `--username` | string | chart repository username where to locate the requested chart | todo |
+| `--verify` |  | verify the packages against signatures | todo |
+
+## `helm env`
+
+Usage: `helm env [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+
+## `helm get all`
+
+Usage: `helm get all RELEASE_NAME [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--revision` | int | get the named release with revision | todo |
+| `--template` | string | go template for formatting the output, eg: {{.Release.Name}} | todo |
+
+## `helm get hooks`
+
+Usage: `helm get hooks RELEASE_NAME [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--revision` | int | get the named release with revision | todo |
+
+## `helm get manifest`
+
+Usage: `helm get manifest RELEASE_NAME [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--revision` | int | get the named release with revision | todo |
+
+## `helm get metadata`
+
+Usage: `helm get metadata RELEASE_NAME [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `-o, --output` | format | prints the output in the specified format. Allowed values: table, json, yaml (default table) | todo |
+| `--revision` | int | specify release revision | todo |
+
+## `helm get notes`
+
+Usage: `helm get notes RELEASE_NAME [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--revision` | int | get the named release with revision | todo |
+
+## `helm get values`
+
+Usage: `helm get values RELEASE_NAME [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `-a, --all` |  | dump all (computed) values | todo |
+| `-o, --output` | format | prints the output in the specified format. Allowed values: table, json, yaml (default table) | todo |
+| `--revision` | int | get the named release with revision | todo |
+
+## `helm history`
+
+Usage: `helm history RELEASE_NAME [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--max` | int | maximum number of revision to include in history (default 256) | todo |
+| `-o, --output` | format | prints the output in the specified format. Allowed values: table, json, yaml (default table) | todo |
+| `--show-rollback-revision` |  | show the rollback revision column in table output | todo |
+
+## `helm install`
+
+Usage: `helm install [NAME] [CHART] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
+| `--create-namespace` |  | create the release namespace if not present | todo |
+| `--dependency-update` |  | update dependencies if they are missing before installing the chart | todo |
+| `--description` | string | add a custom description | todo |
+| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | todo |
+| `--disable-openapi-validation` |  | if set, the installation process will not validate rendered templates against the Kubernetes OpenAPI Schema | todo |
+| `--dry-run` |  | string[="unset"]                   simulates the operation without persisting changes. Must be one of: "none" (default), "client", or "server". '--dry-run=none' executes the operation normally and persists changes (no simulation). '--dry-run=client' simulates the operation client-side only and avoids cluster connections. '--dry-run=server' simulates the operation on the server, requiring cluster connectivity. (default "none") | todo |
+| `--enable-dns` |  | enable DNS lookups when rendering templates | todo |
+| `--force-conflicts` |  | if set server-side apply will force changes against conflicts | todo |
+| `--force-replace` |  | force resource updates by replacement | todo |
+| `-g, --generate-name` |  | generate the name (and omit the NAME parameter) | todo |
+| `--hide-notes` |  | if set, do not show notes in install output. Does not affect presence in chart metadata | todo |
+| `--hide-secret` |  | hide Kubernetes Secrets when also using the --dry-run flag | todo |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
+| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
+| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | todo |
+| `-l, --labels` | stringToString | Labels that would be added to release metadata. Should be divided by comma. (default []) | todo |
+| `--name-template` | string | specify template used to name the release | todo |
+| `--no-hooks` |  | prevent hooks from running during install | todo |
+| `-o, --output` | format | prints the output in the specified format. Allowed values: table, json, yaml (default table) | todo |
+| `--pass-credentials` |  | pass credentials to all domains | todo |
+| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
+| `--post-renderer` | postRendererString | the name of a postrenderer type plugin to be used for post rendering. If it exists, the plugin will be used | todo |
+| `--post-renderer-args` | postRendererArgsSlice | an argument to the post-renderer (can specify multiple) (default []) | todo |
+| `--render-subchart-notes` |  | if set, render subchart notes along with the parent | todo |
+| `--replace` |  | reuse the given name, only if that name is a deleted release which remains in the history. This is unsafe in production | todo |
+| `--repo` | string | chart repository url where to locate the requested chart | todo |
+| `--rollback-on-failure` |  | if set, Helm will rollback (uninstall) the installation upon failure. The --wait flag will be default to "watcher" if --rollback-on-failure is set | todo |
+| `--server-side` |  | object updates run in the server instead of the client (default true) | todo |
+| `--set` | stringArray | set values on the command line (can specify multiple or separate values with commas: key1=val1,key2=val2) | todo |
+| `--set-file` | stringArray | set values from respective files specified via the command line (can specify multiple or separate values with commas: key1=path1,key2=path2) | todo |
+| `--set-json` | stringArray | set JSON values on the command line (can specify multiple or separate values with commas: key1=jsonval1,key2=jsonval2 or using json format: {"key1": jsonval1, "key2": "jsonval2"}) | todo |
+| `--set-literal` | stringArray | set a literal STRING value on the command line | todo |
+| `--set-string` | stringArray | set STRING values on the command line (can specify multiple or separate values with commas: key1=val1,key2=val2) | todo |
+| `--skip-crds` |  | if set, no CRDs will be installed. By default, CRDs are installed if not already present | todo |
+| `--skip-schema-validation` |  | if set, disables JSON schema validation | todo |
+| `--take-ownership` |  | if set, install will ignore the check for helm annotations and take ownership of the existing resources | todo |
+| `--timeout` | duration | time to wait for any individual Kubernetes operation (like Jobs for hooks) (default 5m0s) | todo |
+| `--username` | string | chart repository username where to locate the requested chart | todo |
+| `-f, --values` | strings | specify values in a YAML file or a URL (can specify multiple) | todo |
+| `--verify` |  | verify the package before using it | todo |
+| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | todo |
+| `--wait` |  | WaitStrategy[=watcher]                wait until resources are ready (up to --timeout). Use '--wait' alone for 'watcher' strategy, or specify one of: 'watcher', 'hookOnly', 'legacy'. Default when flag is omitted: 'hookOnly'. (default hookOnly) | todo |
+| `--wait-for-jobs` |  | if set and --wait enabled, will wait until all Jobs have been completed before marking the release as successful. It will wait for as long as --timeout | todo |
+
+## `helm lint`
+
+Usage: `helm lint PATH [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--kube-version` | string | Kubernetes version used for capabilities and deprecation checks | todo |
+| `--quiet` |  | print only warnings and errors | todo |
+| `--set` | stringArray | set values on the command line (can specify multiple or separate values with commas: key1=val1,key2=val2) | todo |
+| `--set-file` | stringArray | set values from respective files specified via the command line (can specify multiple or separate values with commas: key1=path1,key2=path2) | todo |
+| `--set-json` | stringArray | set JSON values on the command line (can specify multiple or separate values with commas: key1=jsonval1,key2=jsonval2 or using json format: {"key1": jsonval1, "key2": "jsonval2"}) | todo |
+| `--set-literal` | stringArray | set a literal STRING value on the command line | todo |
+| `--set-string` | stringArray | set STRING values on the command line (can specify multiple or separate values with commas: key1=val1,key2=val2) | todo |
+| `--skip-schema-validation` |  | if set, disables JSON schema validation | todo |
+| `--strict` |  | fail on lint warnings | todo |
+| `-f, --values` | strings | specify values in a YAML file or a URL (can specify multiple) | todo |
+| `--with-subcharts` |  | lint dependent charts | todo |
+
+## `helm list`
+
+Usage: `helm list [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `-A, --all-namespaces` |  | list releases across all namespaces | todo |
+| `-d, --date` |  | sort by release date | todo |
+| `--deployed` |  | show deployed releases | todo |
+| `--failed` |  | show failed releases | todo |
+| `-f, --filter` | string | a regular expression (Perl compatible). Any releases that match the expression will be included in the results | todo |
+| `-m, --max` | int | maximum number of releases to fetch (default 256) | todo |
+| `--no-headers` |  | don't print headers when using the default output format | todo |
+| `--offset` | int | next release index in the list, used to offset from start value | todo |
+| `-o, --output` | format | prints the output in the specified format. Allowed values: table, json, yaml (default table) | todo |
+| `--pending` |  | show pending releases | todo |
+| `-r, --reverse` |  | reverse the sort order | todo |
+| `-l, --selector` | string | Selector (label query) to filter on, supports '=', '==', and '!='.(e.g. -l key1=value1,key2=value2). Works only for secret(default) and configmap storage backends. | todo |
+| `-q, --short` |  | output short (quiet) listing format | todo |
+| `--superseded` |  | show superseded releases | todo |
+| `--time-format` | string | format time using golang time formatter. Example: --time-format "2006-01-02 15:04:05Z0700" | todo |
+| `--uninstalled` |  | show uninstalled releases (if 'helm uninstall --keep-history' was used) | todo |
+| `--uninstalling` |  | show releases that are currently being uninstalled | todo |
+
+## `helm package`
+
+Usage: `helm package [CHART_PATH] [...] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--app-version` | string | set the appVersion on the chart to this version | todo |
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
+| `-u, --dependency-update` |  | update dependencies from "Chart.yaml" to dir "charts/" before packaging | todo |
+| `-d, --destination` | string | location to write the chart. (default ".") | todo |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
+| `--key` | string | name of the key to use when signing. Used if --sign is true | todo |
+| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
+| `--keyring` | string | location of a public keyring (default "~/.gnupg/pubring.gpg") | todo |
+| `--passphrase-file` | string | location of a file which contains the passphrase for the signing key. Use "-" in order to read from stdin. | todo |
+| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
+| `--sign` |  | use a PGP private key to sign this package | todo |
+| `--username` | string | chart repository username where to locate the requested chart | todo |
+| `--version` | string | set the version on the chart to this semver version | todo |
+
+## `helm plugin install`
+
+Usage: `helm plugin install [options] <path|url> [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
+| `--cert-file` | string | identify registry client using this SSL certificate file | todo |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the plugin download | todo |
+| `--key-file` | string | identify registry client using this SSL key file | todo |
+| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | todo |
+| `--password` | string | registry password | via stdin or a temp file, never argv |
+| `--plain-http` |  | use insecure HTTP connections for the plugin download | todo |
+| `--username` | string | registry username | todo |
+| `--verify` |  | verify the plugin signature before installing (default true) | todo |
+| `--version` | string | specify a version constraint. If this is not specified, the latest version is installed | todo |
+
+## `helm plugin list`
+
+Usage: `helm plugin list [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--type` | string | Plugin type | todo |
+
+## `helm plugin package`
+
+Usage: `helm plugin package [PATH] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `-d, --destination` | string | location to write the plugin tarball. (default ".") | todo |
+| `--key` | string | name of the key to use when signing. Used if --sign is true | todo |
+| `--keyring` | string | location of a public keyring (default "~/.gnupg/pubring.gpg") | todo |
+| `--passphrase-file` | string | location of a file which contains the passphrase for the signing key. Use "-" to read from stdin. | todo |
+| `--sign` |  | use a PGP private key to sign this plugin (default true) | todo |
+
+## `helm plugin uninstall`
+
+Usage: `helm plugin uninstall <plugin>... [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+
+## `helm plugin update`
+
+Usage: `helm plugin update <plugin>... [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+
+## `helm plugin verify`
+
+Usage: `helm plugin verify [PATH] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--keyring` | string | keyring containing public keys (default "~/.gnupg/pubring.gpg") | todo |
+
+## `helm pull`
+
+Usage: `helm pull [chart URL | repo/chartname] [...] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
+| `-d, --destination` | string | location to write the chart. If this and untardir are specified, untardir is appended to this (default ".") | todo |
+| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored. | todo |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
+| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
+| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | todo |
+| `--pass-credentials` |  | pass credentials to all domains | todo |
+| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
+| `--prov` |  | fetch the provenance file, but don't perform verification | todo |
+| `--repo` | string | chart repository url where to locate the requested chart | todo |
+| `--untar` |  | if set to true, will untar the chart after downloading it | todo |
+| `--untardir` | string | if untar is specified, this flag specifies the name of the directory into which the chart is expanded (default ".") | todo |
+| `--username` | string | chart repository username where to locate the requested chart | todo |
+| `--verify` |  | verify the package before using it | todo |
+| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | todo |
+
+## `helm push`
+
+Usage: `helm push [chart] [remote] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
+| `--cert-file` | string | identify registry client using this SSL certificate file | todo |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart upload | todo |
+| `--key-file` | string | identify registry client using this SSL key file | todo |
+| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
+| `--plain-http` |  | use insecure HTTP connections for the chart upload | todo |
+| `--username` | string | chart repository username where to locate the requested chart | todo |
+
+## `helm registry login`
+
+Usage: `helm registry login [host] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
+| `--cert-file` | string | identify registry client using this SSL certificate file | todo |
+| `--insecure` |  | allow connections to TLS registry without certs | todo |
+| `--key-file` | string | identify registry client using this SSL key file | todo |
+| `-p, --password` | string | registry password or identity token | via stdin or a temp file, never argv |
+| `--password-stdin` |  | read password or identity token from stdin | todo |
+| `--plain-http` |  | use insecure HTTP connections for the chart upload | todo |
+| `-u, --username` | string | registry username | todo |
+
+## `helm registry logout`
+
+Usage: `helm registry logout [host] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+
+## `helm repo add`
+
+Usage: `helm repo add [NAME] [URL] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--allow-deprecated-repos` |  | by default, this command will not allow adding official repos that have been permanently deleted. This disables that behavior | todo |
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
+| `--force-update` |  | replace (overwrite) the repo if it already exists | todo |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the repository | todo |
+| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
+| `--pass-credentials` |  | pass credentials to all domains | todo |
+| `--password` | string | chart repository password | via stdin or a temp file, never argv |
+| `--password-stdin` |  | read chart repository password from stdin | todo |
+| `--timeout` | duration | time to wait for the index file download to complete (default 2m0s) | todo |
+| `--username` | string | chart repository username | todo |
+
+## `helm repo index`
+
+Usage: `helm repo index [DIR] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--json` |  | output in JSON format | todo |
+| `--merge` | string | merge the generated index into the given index | todo |
+| `--url` | string | url of chart repository | todo |
+
+## `helm repo list`
+
+Usage: `helm repo list [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--no-headers` |  | suppress headers in the output | todo |
+| `-o, --output` | format | prints the output in the specified format. Allowed values: table, json, yaml (default table) | todo |
+
+## `helm repo remove`
+
+Usage: `helm repo remove [REPO1 [REPO2 ...]] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+
+## `helm repo update`
+
+Usage: `helm repo update [REPO1 [REPO2 ...]] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--timeout` | duration | time to wait for the index file download to complete (default 2m0s) | todo |
+
+## `helm rollback`
+
+Usage: `helm rollback <RELEASE> [REVISION] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--cleanup-on-fail` |  | allow deletion of new resources created in this rollback when rollback fails | todo |
+| `--description` | string | add a custom description for the rollback (max 256 characters) | todo |
+| `--dry-run` |  | string[="unset"]      simulates the operation without persisting changes. Must be one of: "none" (default), "client", or "server". '--dry-run=none' executes the operation normally and persists changes (no simulation). '--dry-run=client' simulates the operation client-side only and avoids cluster connections. '--dry-run=server' simulates the operation on the server, requiring cluster connectivity. (default "none") | todo |
+| `--force-conflicts` |  | if set server-side apply will force changes against conflicts | todo |
+| `--force-replace` |  | force resource updates by replacement | todo |
+| `--history-max` | int | limit the maximum number of revisions saved per release. Use 0 for no limit (default 10) | todo |
+| `--no-hooks` |  | prevent hooks from running during rollback | todo |
+| `--server-side` | string | must be "true", "false" or "auto". Object updates run in the server instead of the client ("auto" defaults the value from the previous chart release's method) (default "auto") | todo |
+| `--timeout` | duration | time to wait for any individual Kubernetes operation (like Jobs for hooks) (default 5m0s) | todo |
+| `--wait` |  | WaitStrategy[=watcher]   wait until resources are ready (up to --timeout). Use '--wait' alone for 'watcher' strategy, or specify one of: 'watcher', 'hookOnly', 'legacy'. Default when flag is omitted: 'hookOnly'. (default hookOnly) | todo |
+| `--wait-for-jobs` |  | if set and --wait enabled, will wait until all Jobs have been completed before marking the release as successful. It will wait for as long as --timeout | todo |
+
+## `helm search hub`
+
+Usage: `helm search hub [KEYWORD] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--endpoint` | string | Hub instance to query for charts (default "https://hub.helm.sh") | todo |
+| `--fail-on-no-result` |  | search fails if no results are found | todo |
+| `--list-repo-url` |  | print charts repository URL | todo |
+| `--max-col-width` | uint | maximum column width for output table (default 50) | todo |
+| `-o, --output` | format | prints the output in the specified format. Allowed values: table, json, yaml (default table) | todo |
+
+## `helm search repo`
+
+Usage: `helm search repo [keyword] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--devel` |  | use development versions (alpha, beta, and release candidate releases), too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | todo |
+| `--fail-on-no-result` |  | search fails if no results are found | todo |
+| `--max-col-width` | uint | maximum column width for output table (default 50) | todo |
+| `-o, --output` | format | prints the output in the specified format. Allowed values: table, json, yaml (default table) | todo |
+| `-r, --regexp` |  | use regular expressions for searching repositories you have added | todo |
+| `--version` | string | search using semantic versioning constraints on repositories you have added | todo |
+| `-l, --versions` |  | show the long listing, with each version of each chart on its own line, for repositories you have added | todo |
+
+## `helm show all`
+
+Usage: `helm show all [CHART] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
+| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | todo |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
+| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
+| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | todo |
+| `--pass-credentials` |  | pass credentials to all domains | todo |
+| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
+| `--repo` | string | chart repository url where to locate the requested chart | todo |
+| `--username` | string | chart repository username where to locate the requested chart | todo |
+| `--verify` |  | verify the package before using it | todo |
+| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | todo |
+
+## `helm show chart`
+
+Usage: `helm show chart [CHART] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
+| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | todo |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
+| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
+| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | todo |
+| `--pass-credentials` |  | pass credentials to all domains | todo |
+| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
+| `--repo` | string | chart repository url where to locate the requested chart | todo |
+| `--username` | string | chart repository username where to locate the requested chart | todo |
+| `--verify` |  | verify the package before using it | todo |
+| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | todo |
+
+## `helm show crds`
+
+Usage: `helm show crds [CHART] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
+| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | todo |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
+| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
+| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | todo |
+| `--pass-credentials` |  | pass credentials to all domains | todo |
+| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
+| `--repo` | string | chart repository url where to locate the requested chart | todo |
+| `--username` | string | chart repository username where to locate the requested chart | todo |
+| `--verify` |  | verify the package before using it | todo |
+| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | todo |
+
+## `helm show readme`
+
+Usage: `helm show readme [CHART] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
+| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | todo |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
+| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
+| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | todo |
+| `--pass-credentials` |  | pass credentials to all domains | todo |
+| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
+| `--repo` | string | chart repository url where to locate the requested chart | todo |
+| `--username` | string | chart repository username where to locate the requested chart | todo |
+| `--verify` |  | verify the package before using it | todo |
+| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | todo |
+
+## `helm show values`
+
+Usage: `helm show values [CHART] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
+| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | todo |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
+| `--jsonpath` | string | supply a JSONPath expression to filter the output | todo |
+| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
+| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | todo |
+| `--pass-credentials` |  | pass credentials to all domains | todo |
+| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
+| `--repo` | string | chart repository url where to locate the requested chart | todo |
+| `--username` | string | chart repository username where to locate the requested chart | todo |
+| `--verify` |  | verify the package before using it | todo |
+| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | todo |
+
+## `helm status`
+
+Usage: `helm status RELEASE_NAME [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `-o, --output` | format | prints the output in the specified format. Allowed values: table, json, yaml (default table) | todo |
+| `--revision` | int | if set, display the status of the named release with revision | todo |
+
+## `helm template`
+
+Usage: `helm template [NAME] [CHART] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `-a, --api-versions` | strings | Kubernetes api versions used for Capabilities.APIVersions (multiple can be specified) | todo |
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
+| `--create-namespace` |  | create the release namespace if not present | todo |
+| `--dependency-update` |  | update dependencies if they are missing before installing the chart | todo |
+| `--description` | string | add a custom description | todo |
+| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | todo |
+| `--disable-openapi-validation` |  | if set, the installation process will not validate rendered templates against the Kubernetes OpenAPI Schema | todo |
+| `--dry-run` |  | string[="unset"]                   simulates the operation either client-side or server-side. Must be either: "client", or "server". '--dry-run=client simulates the operation client-side only and avoids cluster connections. '--dry-run=server' simulates/validates the operation on the server, requiring cluster connectivity. (default "client") | todo |
+| `--enable-dns` |  | enable DNS lookups when rendering templates | todo |
+| `--force-conflicts` |  | if set server-side apply will force changes against conflicts | todo |
+| `--force-replace` |  | force resource updates by replacement | todo |
+| `-g, --generate-name` |  | generate the name (and omit the NAME parameter) | todo |
+| `--include-crds` |  | include CRDs in the templated output | todo |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
+| `--is-upgrade` |  | set .Release.IsUpgrade instead of .Release.IsInstall | todo |
+| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
+| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | todo |
+| `--kube-version` | string | Kubernetes version used for Capabilities.KubeVersion | todo |
+| `-l, --labels` | stringToString | Labels that would be added to release metadata. Should be divided by comma. (default []) | todo |
+| `--name-template` | string | specify template used to name the release | todo |
+| `--no-hooks` |  | prevent hooks from running during install | todo |
+| `--output-dir` | string | writes the executed templates to files in output-dir instead of stdout | todo |
+| `--pass-credentials` |  | pass credentials to all domains | todo |
+| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
+| `--post-renderer` | postRendererString | the name of a postrenderer type plugin to be used for post rendering. If it exists, the plugin will be used | todo |
+| `--post-renderer-args` | postRendererArgsSlice | an argument to the post-renderer (can specify multiple) (default []) | todo |
+| `--release-name` |  | use release name in the output-dir path. | todo |
+| `--replace` |  | reuse the given name, only if that name is a deleted release which remains in the history. This is unsafe in production | todo |
+| `--repo` | string | chart repository url where to locate the requested chart | todo |
+| `--rollback-on-failure` |  | if set, Helm will rollback (uninstall) the installation upon failure. The --wait flag will be default to "watcher" if --rollback-on-failure is set | todo |
+| `--server-side` |  | object updates run in the server instead of the client (default true) | todo |
+| `--set` | stringArray | set values on the command line (can specify multiple or separate values with commas: key1=val1,key2=val2) | todo |
+| `--set-file` | stringArray | set values from respective files specified via the command line (can specify multiple or separate values with commas: key1=path1,key2=path2) | todo |
+| `--set-json` | stringArray | set JSON values on the command line (can specify multiple or separate values with commas: key1=jsonval1,key2=jsonval2 or using json format: {"key1": jsonval1, "key2": "jsonval2"}) | todo |
+| `--set-literal` | stringArray | set a literal STRING value on the command line | todo |
+| `--set-string` | stringArray | set STRING values on the command line (can specify multiple or separate values with commas: key1=val1,key2=val2) | todo |
+| `-s, --show-only` | stringArray | only show manifests rendered from the given templates | todo |
+| `--skip-crds` |  | if set, no CRDs will be installed. By default, CRDs are installed if not already present | todo |
+| `--skip-schema-validation` |  | if set, disables JSON schema validation | todo |
+| `--skip-tests` |  | skip tests from templated output | todo |
+| `--take-ownership` |  | if set, install will ignore the check for helm annotations and take ownership of the existing resources | todo |
+| `--timeout` | duration | time to wait for any individual Kubernetes operation (like Jobs for hooks) (default 5m0s) | todo |
+| `--username` | string | chart repository username where to locate the requested chart | todo |
+| `-f, --values` | strings | specify values in a YAML file or a URL (can specify multiple) | todo |
+| `--verify` |  | verify the package before using it | todo |
+| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | todo |
+| `--wait` |  | WaitStrategy[=watcher]                wait until resources are ready (up to --timeout). Use '--wait' alone for 'watcher' strategy, or specify one of: 'watcher', 'hookOnly', 'legacy'. Default when flag is omitted: 'hookOnly'. (default hookOnly) | todo |
+| `--wait-for-jobs` |  | if set and --wait enabled, will wait until all Jobs have been completed before marking the release as successful. It will wait for as long as --timeout | todo |
+
+## `helm test`
+
+Usage: `helm test [RELEASE] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--filter` | strings | specify tests by attribute (currently "name") using attribute=value syntax or '!attribute=value' to exclude a test (can specify multiple or separate values with commas: name=test1,name=test2) | todo |
+| `--logs` |  | dump the logs from test pods (this runs after all tests are complete, but before any cleanup) | todo |
+| `--timeout` | duration | time to wait for any individual Kubernetes operation (like Jobs for hooks) (default 5m0s) | todo |
+
+## `helm uninstall`
+
+Usage: `helm uninstall RELEASE_NAME [...] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--cascade` | string | Must be "background", "orphan", or "foreground". Selects the deletion cascading strategy for the dependents. Defaults to background. Use "foreground" with --wait to ensure resources with finalizers are fully deleted before returning. (default "background") | todo |
+| `--description` | string | add a custom description | todo |
+| `--dry-run` |  | simulate a uninstall | todo |
+| `--ignore-not-found` |  | Treat "release not found" as a successful uninstall | todo |
+| `--keep-history` |  | remove all associated resources and mark the release as deleted, but retain the release history | todo |
+| `--no-hooks` |  | prevent hooks from running during uninstallation | todo |
+| `--timeout` | duration | time to wait for any individual Kubernetes operation (like Jobs for hooks) (default 5m0s) | todo |
+| `--wait` |  | WaitStrategy[=watcher]   wait until resources are ready (up to --timeout). Use '--wait' alone for 'watcher' strategy, or specify one of: 'watcher', 'hookOnly', 'legacy'. Default when flag is omitted: 'hookOnly'. (default hookOnly) | todo |
+
+## `helm upgrade`
+
+Usage: `helm upgrade [RELEASE] [CHART] [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
+| `--cleanup-on-fail` |  | allow deletion of new resources created in this upgrade when upgrade fails | todo |
+| `--create-namespace` |  | if --install is set, create the release namespace if not present | todo |
+| `--dependency-update` |  | update dependencies if they are missing before installing the chart | todo |
+| `--description` | string | add a custom description | todo |
+| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | todo |
+| `--disable-openapi-validation` |  | if set, the upgrade process will not validate rendered templates against the Kubernetes OpenAPI Schema | todo |
+| `--dry-run` |  | string[="unset"]                   simulates the operation without persisting changes. Must be one of: "none" (default), "client", or "server". '--dry-run=none' executes the operation normally and persists changes (no simulation). '--dry-run=client' simulates the operation client-side only and avoids cluster connections. '--dry-run=server' simulates the operation on the server, requiring cluster connectivity. (default "none") | todo |
+| `--enable-dns` |  | enable DNS lookups when rendering templates | todo |
+| `--force-conflicts` |  | if set server-side apply will force changes against conflicts | todo |
+| `--force-replace` |  | force resource updates by replacement | todo |
+| `--hide-notes` |  | if set, do not show notes in upgrade output. Does not affect presence in chart metadata | todo |
+| `--hide-secret` |  | hide Kubernetes Secrets when also using the --dry-run flag | todo |
+| `--history-max` | int | limit the maximum number of revisions saved per release. Use 0 for no limit (default 10) | todo |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
+| `-i, --install` |  | if a release by this name doesn't already exist, run an install | todo |
+| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
+| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | todo |
+| `-l, --labels` | stringToString | Labels that would be added to release metadata. Should be separated by comma. Original release labels will be merged with upgrade labels. You can unset label using null. (default []) | todo |
+| `--no-hooks` |  | disable pre/post upgrade hooks | todo |
+| `-o, --output` | format | prints the output in the specified format. Allowed values: table, json, yaml (default table) | todo |
+| `--pass-credentials` |  | pass credentials to all domains | todo |
+| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
+| `--post-renderer` | postRendererString | the name of a postrenderer type plugin to be used for post rendering. If it exists, the plugin will be used | todo |
+| `--post-renderer-args` | postRendererArgsSlice | an argument to the post-renderer (can specify multiple) (default []) | todo |
+| `--render-subchart-notes` |  | if set, render subchart notes along with the parent | todo |
+| `--repo` | string | chart repository url where to locate the requested chart | todo |
+| `--reset-then-reuse-values` |  | when upgrading, reset the values to the ones built into the chart, apply the last release's values and merge in any overrides from the command line via --set and -f. If '--reset-values' or '--reuse-values' is specified, this is ignored | todo |
+| `--reset-values` |  | when upgrading, reset the values to the ones built into the chart | todo |
+| `--reuse-values` |  | when upgrading, reuse the last release's values and merge in any overrides from the command line via --set and -f. If '--reset-values' is specified, this is ignored | todo |
+| `--rollback-on-failure` |  | if set, Helm will rollback the upgrade to previous success release upon failure. The --wait flag will be defaulted to "watcher" if --rollback-on-failure is set | todo |
+| `--server-side` | string | must be "true", "false" or "auto". Object updates run in the server instead of the client ("auto" defaults the value from the previous chart release's method) (default "auto") | todo |
+| `--set` | stringArray | set values on the command line (can specify multiple or separate values with commas: key1=val1,key2=val2) | todo |
+| `--set-file` | stringArray | set values from respective files specified via the command line (can specify multiple or separate values with commas: key1=path1,key2=path2) | todo |
+| `--set-json` | stringArray | set JSON values on the command line (can specify multiple or separate values with commas: key1=jsonval1,key2=jsonval2 or using json format: {"key1": jsonval1, "key2": "jsonval2"}) | todo |
+| `--set-literal` | stringArray | set a literal STRING value on the command line | todo |
+| `--set-string` | stringArray | set STRING values on the command line (can specify multiple or separate values with commas: key1=val1,key2=val2) | todo |
+| `--skip-crds` |  | if set, no CRDs will be installed when an upgrade is performed with install flag enabled. By default, CRDs are installed if not already present, when an upgrade is performed with install flag enabled | todo |
+| `--skip-schema-validation` |  | if set, disables JSON schema validation | todo |
+| `--take-ownership` |  | if set, upgrade will ignore the check for helm annotations and take ownership of the existing resources | todo |
+| `--timeout` | duration | time to wait for any individual Kubernetes operation (like Jobs for hooks) (default 5m0s) | todo |
+| `--username` | string | chart repository username where to locate the requested chart | todo |
+| `-f, --values` | strings | specify values in a YAML file or a URL (can specify multiple) | todo |
+| `--verify` |  | verify the package before using it | todo |
+| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | todo |
+| `--wait` |  | WaitStrategy[=watcher]                wait until resources are ready (up to --timeout). Use '--wait' alone for 'watcher' strategy, or specify one of: 'watcher', 'hookOnly', 'legacy'. Default when flag is omitted: 'hookOnly'. (default hookOnly) | todo |
+| `--wait-for-jobs` |  | if set and --wait enabled, will wait until all Jobs have been completed before marking the release as successful. It will wait for as long as --timeout | todo |
+
+## `helm verify`
+
+Usage: `helm verify PATH [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--keyring` | string | keyring containing public keys (default "~/.gnupg/pubring.gpg") | todo |
+
+## `helm version`
+
+Usage: `helm version [flags]`
+
+| Flag | Arg | Description | Status |
+|---|---|---|---|
+| `--short` |  | print the version number | n/a (typed output: the backend always reads every field through `--template`) |
+| `--template` | string | template for version string format | done (used internally to read the typed fields) |
