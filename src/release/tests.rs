@@ -52,7 +52,7 @@ fn fixture_carries_every_part_of_the_record() {
     let release = fixture();
     let info = release.info.as_ref().expect("info");
     let chart = release.chart.as_ref().expect("chart");
-    let metadata = chart.metadata.as_ref().expect("metadata");
+    let metadata = &chart.metadata;
 
     assert_eq!(release.name, "myrel");
     assert_eq!(release.namespace, "prod");
@@ -62,8 +62,11 @@ fn fixture_carries_every_part_of_the_record() {
     assert!(info.first_deployed.is_some());
     assert!(info.notes.starts_with("1. Get the application URL"));
     assert_eq!(metadata.name, "demo");
-    assert_eq!(metadata.dependencies[0].name, "sub");
-    assert!(chart.lock.as_ref().expect("lock").generated.is_some());
+    assert_eq!(
+        metadata.dependencies[0].as_ref().expect("dependency").name,
+        "sub"
+    );
+    assert_ne!(chart.lock.as_ref().expect("lock").generated, "");
     assert_eq!(chart.schema_mod_time, None);
     assert!(
         chart
@@ -315,5 +318,82 @@ fn null_collections_read_as_empty() {
     let chart = release.chart.expect("chart");
 
     assert_eq!(release.hooks.len(), 0);
-    assert!(chart.templates.is_empty() && chart.files.is_empty() && chart.schema.is_empty());
+    assert!(chart.templates.is_empty() && chart.files.is_empty() && chart.schema_raw.is_none());
+}
+
+/// A record Helm 4.3.0 wrote to the kind cluster and what it must decode to.
+struct Written {
+    file: &'static str,
+    text: &'static str,
+    name: &'static str,
+    revision: u32,
+    status: Status,
+    /// `replicaCount` from the user-supplied values; `None` when none were given.
+    replicas: Option<u64>,
+}
+
+const HELM_WRITTEN: [Written; 3] = [
+    Written {
+        file: "secret-v1.json",
+        text: include_str!("../../tests/fixtures/release/secret-v1.json"),
+        name: "demo",
+        revision: 1,
+        status: Status::Superseded,
+        replicas: None,
+    },
+    Written {
+        file: "secret-v2.json",
+        text: include_str!("../../tests/fixtures/release/secret-v2.json"),
+        name: "demo",
+        revision: 2,
+        status: Status::Deployed,
+        replicas: Some(2),
+    },
+    Written {
+        file: "configmap-v1.json",
+        text: include_str!("../../tests/fixtures/release/configmap-v1.json"),
+        name: "demo-cm",
+        revision: 1,
+        status: Status::Deployed,
+        replicas: None,
+    },
+];
+
+#[test]
+fn decodes_records_helm_wrote_to_a_cluster() {
+    for Written {
+        file,
+        text,
+        name,
+        revision,
+        status,
+        replicas,
+    } in HELM_WRITTEN
+    {
+        let release = Release::decode(&record_bytes(file, text)).expect("decodes");
+        let manifest = crate::manifest::Manifest::parse(&release.manifest).expect("manifest");
+        let chart = release.chart.as_ref().expect("chart");
+        let info = release.info.as_ref().expect("info");
+        let metadata = &chart.metadata;
+
+        assert_eq!(release.name, name, "{file}");
+        assert_eq!(release.version, Revision(revision), "{file}");
+        assert_eq!(info.status, status, "{file}");
+        assert!(info.last_deployed.is_some(), "{file}");
+        assert_eq!(metadata.name, "demo", "{file}");
+        assert!(!manifest.objects.is_empty(), "{file}");
+        assert_eq!(
+            release
+                .config
+                .get("replicaCount")
+                .and_then(serde_json::Value::as_u64),
+            replicas,
+            "{file}"
+        );
+        assert_eq!(
+            Release::decode(release.encode().expect("encodes").as_bytes()).expect("again"),
+            release,
+            "{file}"
+        );
+    }
 }

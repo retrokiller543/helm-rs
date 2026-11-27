@@ -5,9 +5,9 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::backend::Command;
+use crate::chart::Dependency;
+use crate::go_json::omit_zero;
 use crate::manifest::Manifest;
-use crate::release::chart::Dependency;
-use crate::release::time::omit_zero;
 use crate::release::{ApplyMethod, Hook, Release, Revision, Status as ReleaseState};
 
 /// Declares a read command: a release name, an optional revision and an output type.

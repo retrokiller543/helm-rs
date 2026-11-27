@@ -1,0 +1,8 @@
+error
+Error: values don't meet the specifications of the schema(s) in the following chart(s):
+strict:
+- at '/image': validation failed
+  - at '/image/tag': 'x' does not match pattern '^v'
+  - at '/image': additional properties 'extra' not allowed
+- at '/mode': value must be one of 'a', 'b'
+- at '/replicaCount': minimum: got 0, want 1

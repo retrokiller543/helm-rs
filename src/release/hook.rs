@@ -4,7 +4,7 @@ use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use super::kinds::{DeletePolicy, HookEvent, HookPhase, OutputLogPolicy};
-use super::time::{null_default, omit_zero};
+use crate::go_json::{null_default, omit_zero};
 
 /// A hook of a release as Helm records it (`Hook`): the manifest plus how and when it runs.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]

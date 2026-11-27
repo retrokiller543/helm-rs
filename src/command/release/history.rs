@@ -2,7 +2,7 @@ use jiff::Timestamp;
 use serde::Deserialize;
 
 use crate::backend::Command;
-use crate::release::time::omit_zero;
+use crate::go_json::omit_zero;
 use crate::release::{Revision, Status};
 
 /// `helm history -o json` (`pkg/cmd/history.go`): the revisions of a release, oldest first.

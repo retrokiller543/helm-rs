@@ -1,0 +1,6 @@
+{
+  "type": "object",
+  "$defs": {"port": {"type": "integer", "minimum": 1, "maximum": 65535}},
+  "properties": {"http": {"$ref": "#/$defs/port"}},
+  "unevaluatedProperties": false
+}

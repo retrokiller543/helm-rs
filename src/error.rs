@@ -67,6 +67,22 @@ pub enum Error {
     #[error(transparent)]
     Yaml(#[from] serde_norway::Error),
 
+    /// A chart could not be loaded.
+    #[error(transparent)]
+    Chart(#[from] crate::chart::Error),
+
+    /// Values failed validation against a chart schema.
+    #[error(transparent)]
+    Schema(#[from] crate::schema::Error),
+
+    /// A release record could not be decoded.
+    #[error(transparent)]
+    Release(#[from] crate::release::Error),
+
+    /// A rendered manifest could not be parsed.
+    #[error(transparent)]
+    Manifest(#[from] crate::manifest::Error),
+
     /// The backend does not handle this command (named by its type).
     #[error("the backend does not support {0}")]
     Unsupported(&'static str),

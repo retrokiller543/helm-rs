@@ -1,0 +1,14 @@
+apiVersion: v1
+entries:
+  basic:
+  - apiVersion: v2
+    appVersion: 1.16.0
+    created: "2026-11-27T20:30:39.856565639+01:00"
+    description: A Helm chart for Kubernetes
+    digest: f330896ec9c3fce1421b5c9fb684da43e6b501806728aec14fd6141467055821
+    name: basic
+    type: application
+    urls:
+    - http://x/basic-0.1.0.tgz
+    version: 0.1.0
+generated: "2026-11-27T20:30:39.856010008+01:00"
