@@ -93,25 +93,114 @@ impl<'a> Decoder<'a> {
         ));
     }
 
-    /// Follows aliases the way `d.alias` does.
-    pub(super) fn deref(&mut self, id: usize) -> Hard<usize> {
-        let mut id = id;
+    /// The node an alias points to, or the node itself.
+    pub(super) fn deref(&self, id: usize) -> usize {
+        let node = self.node(id);
 
-        while self.node(id).kind == Kind::Alias {
-            if self.aliasing.contains(&id) {
-                return Err(YamlError::plain(&format!(
-                    "anchor '{}' value contains itself",
-                    self.node(id).value
-                )));
-            }
+        if node.kind == Kind::Alias {
+            node.alias.unwrap_or(id)
+        } else {
+            id
+        }
+    }
 
-            self.aliasing.push(id);
-            id = self.node(id).alias.unwrap_or(id);
+    /// Follows an alias for the duration of a nested decode, as `d.alias` marks it: the alias
+    /// stays marked until `leave`, so an alias met again while its own value decodes is a cycle.
+    /// Returns the node to decode and whether an alias was entered.
+    pub(super) fn enter(&mut self, id: usize) -> Hard<(usize, bool)> {
+        let node = self.node(id);
+
+        if node.kind != Kind::Alias {
+            return Ok((id, false));
         }
 
-        self.aliasing.clear();
+        if self.aliasing.contains(&id) {
+            return Err(YamlError::plain(&format!(
+                "anchor '{}' value contains itself",
+                node.value
+            )));
+        }
 
-        Ok(id)
+        self.aliasing.push(id);
+
+        Ok((node.alias.unwrap_or(id), true))
+    }
+
+    /// Ends the alias `enter` started.
+    pub(super) fn leave(&mut self, entered: bool) {
+        if entered {
+            self.aliasing.pop();
+        }
+    }
+
+    /// The key/value pairs of a mapping with its `<<` merges applied (`d.merge`): own keys win,
+    /// then the merged mappings in order, the first to set a key keeping it.
+    pub(super) fn pairs(&mut self, id: usize) -> Hard<Vec<(usize, usize)>> {
+        let node = self.node(id);
+        let mut out = Vec::new();
+        let mut merge = None;
+
+        for pair in node.content.chunks(2) {
+            if self.is_merge_key(pair[0]) {
+                merge = Some(pair[1]);
+            } else {
+                out.push((pair[0], pair[1]));
+            }
+        }
+
+        let Some(merge) = merge else {
+            return Ok(out);
+        };
+        let mut seen: Vec<String> = out.iter().map(|&(key, _)| self.key_text(key)).collect();
+        let sources = self.merge_sources(merge)?;
+
+        for source in sources {
+            let (target, entered) = self.enter(source)?;
+            let merged = self.pairs(target);
+
+            self.leave(entered);
+
+            for (key, value) in merged? {
+                let text = self.key_text(key);
+
+                if !seen.contains(&text) {
+                    seen.push(text);
+                    out.push((key, value));
+                }
+            }
+        }
+
+        Ok(out)
+    }
+
+    fn is_merge_key(&self, id: usize) -> bool {
+        let node = self.node(id);
+
+        node.kind == Kind::Scalar && node.tag == "!!merge"
+    }
+
+    fn key_text(&self, id: usize) -> String {
+        self.node(self.deref(id)).value.clone()
+    }
+
+    fn merge_sources(&self, id: usize) -> Hard<Vec<usize>> {
+        let wrong = || YamlError::plain("map merge requires map or sequence of maps as the value");
+        let is_map = |id: usize| {
+            let node = self.node(id);
+
+            node.kind == Kind::Mapping
+                || (node.kind == Kind::Alias
+                    && node
+                        .alias
+                        .is_some_and(|t| self.node(t).kind == Kind::Mapping))
+        };
+        let node = self.node(id);
+
+        match node.kind {
+            _ if is_map(id) => Ok(vec![id]),
+            Kind::Sequence if node.content.iter().all(|&c| is_map(c)) => Ok(node.content.clone()),
+            _ => Err(wrong()),
+        }
     }
 
     fn resolved(node: &Node) -> Hard<(String, Resolved)> {
@@ -139,7 +228,7 @@ impl<'a> Decoder<'a> {
 
     /// Decodes a scalar into a Go type.
     pub(super) fn typed(&mut self, id: usize, target: Target) -> Hard<Typed> {
-        let id = self.deref(id)?;
+        let id = self.deref(id);
         let node = self.node(id);
 
         if node.kind != Kind::Scalar {
@@ -161,6 +250,9 @@ impl<'a> Decoder<'a> {
         }
 
         let converted = match (target, &resolved) {
+            (Target::String, Resolved::Str(decoded)) if tag == "!!binary" => {
+                Some(Typed::Str(decoded.clone()))
+            }
             (Target::String, _) => Some(Typed::Str(node.value.clone())),
             (Target::Bool, Resolved::Bool(b)) => Some(Typed::Bool(*b)),
             (Target::Bool, Resolved::Str(s)) => match s.as_str() {
@@ -194,7 +286,15 @@ impl<'a> Decoder<'a> {
     /// Decodes into `interface{}` and converts the result to JSON, as `json.Marshal` would write
     /// it. Mappings with non-string keys are the `map[interface {}]interface {}` Go cannot marshal.
     pub(super) fn any(&mut self, id: usize) -> Hard<Value> {
-        let id = self.deref(id)?;
+        let (id, entered) = self.enter(id)?;
+        let value = self.any_node(id);
+
+        self.leave(entered);
+
+        value
+    }
+
+    fn any_node(&mut self, id: usize) -> Hard<Value> {
         let node = self.node(id);
 
         match node.kind {
@@ -247,40 +347,24 @@ impl<'a> Decoder<'a> {
     }
 
     fn any_mapping(&mut self, id: usize) -> Hard<Value> {
-        let node = self.node(id);
         let mut map = Map::new();
 
         if !self.unique_keys(id) {
             return Ok(Value::Null);
         }
 
-        for pair in node.content.chunks(2) {
-            let key = self.deref(pair[0])?;
-            let key_node = self.node(key);
+        for (key, value) in self.pairs(id)? {
+            let key_node = self.node(self.deref(key));
 
-            if key_node.kind != Kind::Scalar
-                || !matches!(key_node.tag.as_str(), "!!str" | "!!merge")
-            {
+            if key_node.kind != Kind::Scalar || key_node.tag != "!!str" {
                 return Err(YamlError::plain(
                     "json: unsupported type: map[interface {}]interface {}",
                 ));
             }
 
-            if key_node.tag == "!!merge" {
-                let merged = self.any(pair[1])?;
+            let text = key_node.value.clone();
 
-                if let Value::Object(entries) = merged {
-                    for (k, v) in entries {
-                        map.insert(k, v);
-                    }
-                }
-
-                continue;
-            }
-
-            let value = self.any(pair[1])?;
-
-            map.insert(key_node.value.clone(), value);
+            map.insert(text, self.any(value)?);
         }
 
         Ok(Value::Object(map))

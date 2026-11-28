@@ -14,13 +14,13 @@ const SCHEMA_TYPE: &str = "schema.schemaAlias";
 
 impl Decoder<'_> {
     fn is_null(&self, id: usize) -> bool {
-        let node = self.node(id);
+        let node = self.node(self.deref(id));
 
         node.kind == Kind::Scalar && node.tag == "!!null"
     }
 
     fn string_list(&mut self, id: usize) -> Hard<Vec<String>> {
-        let id = self.deref(id)?;
+        let id = self.deref(id);
         let node = self.node(id);
         let mut out = Vec::new();
 
@@ -49,9 +49,13 @@ impl Decoder<'_> {
     }
 
     fn schema_list(&mut self, id: usize, json: bool) -> Hard<Vec<Schema>> {
-        let id = self.deref(id)?;
+        let id = self.deref(id);
         let node = self.node(id);
         let mut out = Vec::new();
+
+        if self.is_null(id) {
+            return Ok(out);
+        }
 
         if node.kind != Kind::Sequence {
             self.type_problem(id, "!!map", "[]*schema.Schema");
@@ -66,32 +70,41 @@ impl Decoder<'_> {
         Ok(out)
     }
 
-    fn schema_map(&mut self, id: usize, json: bool) -> Hard<BTreeMap<String, Schema>> {
-        let id = self.deref(id)?;
+    fn schema_map(&mut self, id: usize, json: bool) -> Hard<Option<BTreeMap<String, Schema>>> {
+        let id = self.deref(id);
         let node = self.node(id);
-        let mut out = BTreeMap::new();
+
+        if self.is_null(id) {
+            return Ok(None);
+        }
 
         if node.kind != Kind::Mapping {
             self.type_problem(id, "!!seq", "map[string]*schema.Schema");
 
-            return Ok(out);
+            return Ok(Some(BTreeMap::new()));
         }
+
+        let mut out = BTreeMap::new();
 
         self.unique_keys(id);
 
-        for pair in node.content.chunks(2) {
-            let key = self.node(pair[0]).value.clone();
+        for (key, value) in self.pairs(id)? {
+            let key = self.node(key).value.clone();
 
-            out.insert(key, self.schema(pair[1], json)?);
+            out.insert(key, self.schema(value, json)?);
         }
 
-        Ok(out)
+        Ok(Some(out))
     }
 
     fn any_list(&mut self, id: usize) -> Hard<Vec<Value>> {
-        let id = self.deref(id)?;
+        let id = self.deref(id);
         let node = self.node(id);
         let mut out = Vec::new();
+
+        if self.is_null(id) {
+            return Ok(out);
+        }
 
         if node.kind != Kind::Sequence {
             self.type_problem(id, "!!map", "[]interface {}");
@@ -107,7 +120,7 @@ impl Decoder<'_> {
     }
 
     fn required(&mut self, id: usize, schema: &mut Schema) -> Hard<()> {
-        let id = self.deref(id)?;
+        let id = self.deref(id);
         let node = self.node(id);
 
         if node.kind == Kind::Sequence {
@@ -168,7 +181,15 @@ impl Decoder<'_> {
     /// Decodes a node into a schema (`Schema.UnmarshalYAML`; `json` adds the `$defs` merge of
     /// `Schema.UnmarshalJSON`).
     pub(super) fn schema(&mut self, id: usize, json: bool) -> Hard<Schema> {
-        let id = self.deref(id)?;
+        let (id, entered) = self.enter(id)?;
+        let schema = self.schema_node(id, json);
+
+        self.leave(entered);
+
+        schema
+    }
+
+    fn schema_node(&mut self, id: usize, json: bool) -> Hard<Schema> {
         let node = self.node(id);
         let mut schema = Schema::default();
 
@@ -191,10 +212,10 @@ impl Decoder<'_> {
         self.unique_keys(id);
 
         let mut defs = None;
+        let own: Vec<usize> = node.content.chunks(2).map(|pair| pair[0]).collect();
 
-        for pair in node.content.chunks(2) {
-            let key = self.node(pair[0]).value.clone();
-            let value = pair[1];
+        for (key_id, value) in self.pairs(id)? {
+            let key = self.node(key_id).value.clone();
 
             if let Some((name, kind)) = SIMPLE.iter().find(|(name, _)| *name == key) {
                 self.simple(value, name, *kind, &mut schema)?;
@@ -205,12 +226,12 @@ impl Decoder<'_> {
             match key.as_str() {
                 "type" => schema.types = self.string_list(value)?,
                 "required" => self.required(value, &mut schema)?,
-                "properties" => schema.properties = Some(self.schema_map(value, json)?),
+                "properties" => schema.properties = self.schema_map(value, json)?,
                 "patternProperties" => {
-                    schema.pattern_properties = Some(self.schema_map(value, json)?);
+                    schema.pattern_properties = self.schema_map(value, json)?;
                 }
-                "definitions" => schema.definitions = Some(self.schema_map(value, json)?),
-                "$defs" if json => defs = Some(self.schema_map(value, json)?),
+                "definitions" => schema.definitions = self.schema_map(value, json)?,
+                "$defs" if json => defs = self.schema_map(value, json)?,
                 "anyOf" => schema.any_of = self.schema_list(value, json)?,
                 "allOf" => schema.all_of = self.schema_list(value, json)?,
                 "oneOf" => schema.one_of = self.schema_list(value, json)?,
@@ -250,7 +271,7 @@ impl Decoder<'_> {
                 "examples" => schema.examples = self.any_list(value)?,
                 "enum" => schema.enum_ = self.any_list(value)?,
                 "dependencies" => schema.dependencies = Some(self.any_map(value)?),
-                _ if key.starts_with("x-") => {
+                _ if key.starts_with("x-") && own.contains(&key_id) => {
                     schema.custom.insert(key, self.any(value)?);
                 }
                 _ => {}
@@ -284,9 +305,13 @@ impl Decoder<'_> {
     }
 
     fn any_map(&mut self, id: usize) -> Hard<BTreeMap<String, Value>> {
-        let id = self.deref(id)?;
+        let id = self.deref(id);
         let node = self.node(id);
         let mut out = BTreeMap::new();
+
+        if self.is_null(id) {
+            return Ok(out);
+        }
 
         if node.kind != Kind::Mapping {
             self.type_problem(id, "!!seq", "map[string]interface {}");
@@ -296,8 +321,10 @@ impl Decoder<'_> {
 
         self.unique_keys(id);
 
-        for pair in node.content.chunks(2) {
-            out.insert(self.node(pair[0]).value.clone(), self.any(pair[1])?);
+        for (key, value) in self.pairs(id)? {
+            let key = self.node(key).value.clone();
+
+            out.insert(key, self.any(value)?);
         }
 
         Ok(out)
@@ -311,6 +338,10 @@ fn non_null(value: Value) -> Option<Value> {
 /// Decodes `text` as a schema the way `yaml.Unmarshal(text, &schema)` (or `json.Unmarshal` when
 /// `json` is set) does. An empty text gives an empty schema. Errors carry Go's message text.
 pub(super) fn parse_schema(text: &str, json: bool) -> Result<Schema, String> {
+    if json {
+        check_json(text)?;
+    }
+
     let doc: Doc = yaml::parse(text).map_err(|e| e.to_string())?;
     let mut decoder = Decoder::new(&doc);
     let Some(root) = doc.root else {
@@ -332,3 +363,30 @@ pub(super) fn parse_schema(text: &str, json: bool) -> Result<Schema, String> {
         }),
     }
 }
+
+/// The syntax check `json.Unmarshal` does before it decodes anything: YAML would accept texts
+/// that are not JSON. The wording of the error follows Go for empty and truncated input; for other
+/// problems it names the offending character, without Go's description of the context.
+fn check_json(text: &str) -> Result<(), String> {
+    let Err(error) = serde_json::from_str::<serde::de::IgnoredAny>(text) else {
+        return Ok(());
+    };
+
+    if error.is_eof() {
+        return Err("unexpected end of JSON input".to_owned());
+    }
+
+    let found = text
+        .lines()
+        .nth(error.line().saturating_sub(1))
+        .and_then(|line| line.get(error.column().saturating_sub(1)..))
+        .and_then(|rest| rest.chars().next())
+        .unwrap_or(' ');
+
+    Err(format!(
+        "invalid character {found:?} looking for beginning of value"
+    ))
+}
+
+#[cfg(test)]
+mod tests;
