@@ -31,6 +31,18 @@ impl Parser {
         Ok(())
     }
 
+    pub(super) fn fetch_directive(&mut self) -> Res<()> {
+        self.unroll_indent(-1, self.mark);
+        self.remove_simple_key()?;
+        self.simple_key_allowed = false;
+
+        let token = self.scan_directive()?;
+
+        self.insert_token(None, token);
+
+        Ok(())
+    }
+
     pub(super) fn fetch_document_indicator(&mut self, typ: TokenType) -> Res<()> {
         self.unroll_indent(-1, self.mark);
         self.remove_simple_key()?;
@@ -188,6 +200,50 @@ impl Parser {
 
         self.skip();
         self.insert_token(None, Token::new(TokenType::Value, start_mark, self.mark));
+
+        Ok(())
+    }
+
+    pub(super) fn fetch_anchor(&mut self, typ: TokenType) -> Res<()> {
+        self.save_simple_key()?;
+        self.simple_key_allowed = false;
+
+        let token = self.scan_anchor(typ)?;
+
+        self.insert_token(None, token);
+
+        Ok(())
+    }
+
+    pub(super) fn fetch_tag(&mut self) -> Res<()> {
+        self.save_simple_key()?;
+        self.simple_key_allowed = false;
+
+        let token = self.scan_tag()?;
+
+        self.insert_token(None, token);
+
+        Ok(())
+    }
+
+    pub(super) fn fetch_block_scalar(&mut self, literal: bool) -> Res<()> {
+        self.remove_simple_key()?;
+        self.simple_key_allowed = true;
+
+        let token = self.scan_block_scalar(literal)?;
+
+        self.insert_token(None, token);
+
+        Ok(())
+    }
+
+    pub(super) fn fetch_flow_scalar(&mut self, single: bool) -> Res<()> {
+        self.save_simple_key()?;
+        self.simple_key_allowed = false;
+
+        let token = self.scan_flow_scalar(single)?;
+
+        self.insert_token(None, token);
 
         Ok(())
     }

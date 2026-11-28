@@ -7,6 +7,8 @@ use super::Mark;
 pub(super) enum TokenType {
     StreamStart,
     StreamEnd,
+    VersionDirective,
+    TagDirective,
     DocumentStart,
     DocumentEnd,
     BlockSequenceStart,
@@ -20,6 +22,9 @@ pub(super) enum TokenType {
     FlowEntry,
     Key,
     Value,
+    Alias,
+    Anchor,
+    Tag,
     Scalar,
 }
 
@@ -28,6 +33,10 @@ pub(super) enum TokenType {
 pub(super) enum ScalarStyle {
     #[default]
     Plain,
+    Single,
+    Double,
+    Literal,
+    Folded,
 }
 
 /// A token.
@@ -37,7 +46,11 @@ pub(super) struct Token {
     pub(super) start_mark: Mark,
     pub(super) end_mark: Mark,
     pub(super) value: Vec<u8>,
+    pub(super) suffix: Vec<u8>,
+    pub(super) prefix: Vec<u8>,
     pub(super) style: ScalarStyle,
+    pub(super) major: i8,
+    pub(super) minor: i8,
 }
 
 impl Token {
@@ -47,7 +60,11 @@ impl Token {
             start_mark,
             end_mark,
             value: Vec::new(),
+            suffix: Vec::new(),
+            prefix: Vec::new(),
             style: ScalarStyle::Plain,
+            major: 0,
+            minor: 0,
         }
     }
 }
