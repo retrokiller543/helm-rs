@@ -1,0 +1,23 @@
+# -- The image repository
+# @default -- nginx
+repository: nginx
+# -- (int) Number of replicas
+# @section -- Scaling
+replicas: 1
+# -- (list) Extra arguments
+# @raw
+# first raw line
+# second raw line
+args: []
+# -- (tpl) A template
+# @notationType -- tpl
+tpl: "{{ .Values.x }}"
+# Some prose.
+# -- (string,int) Mixed types @ignored
+mixed: 5
+# -- Documented
+# and continued here.
+# @schema
+# title: Explicit
+# @schema
+explicit: yes

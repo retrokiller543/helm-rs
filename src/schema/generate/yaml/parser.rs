@@ -3,9 +3,9 @@
 
 use std::collections::HashMap;
 
-use super::events::State;
+use super::events::{Event, State};
 use super::token::{Comment, SimpleKey, Token};
-use super::{Mark, YamlError};
+use super::{Doc, Mark, YamlError};
 
 /// The whole parser. The scanner, the event state machine and the tree builder are `impl`
 /// blocks in sibling modules, as in `yaml.v3` they are functions over one `yaml_parser_t`.
@@ -36,6 +36,9 @@ pub(super) struct Parser {
     pub(super) states: Vec<State>,
     pub(super) marks: Vec<Mark>,
     pub(super) tag_directives: Vec<(Vec<u8>, Vec<u8>)>,
+    pub(super) doc: Doc,
+    pub(super) anchors: HashMap<String, usize>,
+    pub(super) event: Option<Event>,
 }
 
 impl Parser {
@@ -85,6 +88,9 @@ impl Parser {
             states: Vec::new(),
             marks: Vec::new(),
             tag_directives: Vec::new(),
+            doc: Doc::default(),
+            anchors: HashMap::new(),
+            event: None,
         })
     }
 }

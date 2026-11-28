@@ -1,0 +1,54 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"gopkg.in/yaml.v3"
+)
+
+type dump struct {
+	Kind    int     `json:"kind"`
+	Style   int     `json:"style"`
+	Tag     string  `json:"tag"`
+	Value   string  `json:"value"`
+	Anchor  string  `json:"anchor"`
+	Alias   string  `json:"alias"`
+	Head    string  `json:"head"`
+	Line    string  `json:"lc"`
+	Foot    string  `json:"foot"`
+	Ln      int     `json:"ln"`
+	Col     int     `json:"col"`
+	Content []*dump `json:"content"`
+}
+
+func conv(n *yaml.Node) *dump {
+	d := &dump{Kind: int(n.Kind), Style: int(n.Style), Tag: n.Tag, Value: n.Value, Anchor: n.Anchor,
+		Head: n.HeadComment, Line: n.LineComment, Foot: n.FootComment, Ln: n.Line, Col: n.Column, Content: []*dump{}}
+	if n.Alias != nil {
+		d.Alias = fmt.Sprintf("%d:%d", n.Alias.Line, n.Alias.Column)
+	}
+	for _, c := range n.Content {
+		d.Content = append(d.Content, conv(c))
+	}
+	return d
+}
+
+func main() {
+	dir := os.Args[1]
+	files, _ := filepath.Glob(filepath.Join(dir, "*.yaml"))
+	for _, f := range files {
+		data, _ := os.ReadFile(f)
+		var node yaml.Node
+		out := map[string]any{}
+		if err := yaml.Unmarshal(data, &node); err != nil {
+			out["error"] = err.Error()
+		} else {
+			out["node"] = conv(&node)
+		}
+		b, _ := json.Marshal(out)
+		os.WriteFile(f+".go.json", b, 0o644)
+	}
+}
