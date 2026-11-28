@@ -37,6 +37,7 @@ schema-remote-refs = ["jsonschema/resolve-http", "jsonschema/tls-ring"]
 
 [dependencies]
 base64 = "0.22"
+bon = "3"
 jsonschema = { version = "0.63", default-features = false }
 flate2 = "1"
 jiff = { version = "1.0.3", features = ["serde"] }
@@ -68,6 +69,8 @@ unsafe_code = "forbid"
 pedantic = { level = "warn", priority = -1 }
 module_name_repetitions = "allow"
 missing_errors_doc = "allow"
+# bon takes several `on(...)` clauses in one `#[builder(...)]`, which this lint reports as repeats.
+duplicated_attributes = "allow"
 
 [package.metadata.docs.rs]
 all-features = true

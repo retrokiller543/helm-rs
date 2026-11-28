@@ -5,7 +5,8 @@ use crate::backend::Command;
 /// `helm search hub`: searches Artifact Hub (or another Monocular-compatible hub) over the
 /// network, requested as `-o json`. `--max-col-width` and `--list-repo-url` only shape the table,
 /// and the JSON always carries the repository, so they are not modelled.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, bon::Builder)]
+#[builder(on(String, into), on(bool, default))]
 pub struct SearchHub {
     /// The search keyword (`KEYWORD`); Artifact Hub also accepts its rich query syntax.
     pub keyword: Option<String>,
@@ -50,7 +51,8 @@ impl Command for SearchHub {
 
 /// `helm search repo`: searches the cached indexes of the added repositories, requested as
 /// `-o json`. `--max-col-width` only shapes the table, so it is not modelled.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, bon::Builder)]
+#[builder(on(String, into), on(bool, default))]
 #[allow(clippy::struct_excessive_bools, reason = "one field per Helm flag")]
 pub struct SearchRepo {
     /// The search keyword (`keyword`); empty lists every chart.

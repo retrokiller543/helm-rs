@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use crate::backend::Command;
 use crate::command::Passphrase;
+use crate::command::builder_collections;
 use crate::options::Secret;
 
 /// `helm package` (`pkg/cmd/package.go`, `pkg/action/package.go`): packages chart directories
@@ -11,10 +12,12 @@ use crate::options::Secret;
 /// `oci://` dependencies of `--dependency-update`. The password never reaches argv: the CLI backend
 /// writes it to a `0600` temporary registry config with an entry for every `oci://` host the
 /// charts declare, and refuses a password when the charts have no `oci://` dependency.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, bon::Builder)]
+#[builder(start_fn(name = start, vis = ""), on(String, into), on(PathBuf, into), on(Secret, into), on(bool, default))]
 #[allow(clippy::struct_excessive_bools, reason = "one field per Helm flag")]
 pub struct Package {
     /// The `CHART_PATH` arguments: the chart directories; at least one.
+    #[builder(field)]
     pub charts: Vec<PathBuf>,
     /// Flag `--app-version`: set `appVersion` in the archive.
     pub app_version: Option<String>,
@@ -51,28 +54,22 @@ pub struct Package {
     pub version: Option<String>,
 }
 
+builder_collections! {
+    PackageBuilder, package_builder;
+    vec charts / chart: PathBuf, "`CHART_PATH` arguments", "the chart directories to package";
+}
+
 impl Package {
+    /// Starts building a package of the chart at `chart`, the first of the required
+    /// `CHART_PATH...`.
+    pub fn builder(chart: impl Into<PathBuf>) -> PackageBuilder {
+        Self::start().chart(chart)
+    }
+
     /// Packages `chart` with Helm's defaults (unsigned, into the working directory).
     #[must_use]
     pub fn new(chart: impl Into<PathBuf>) -> Self {
-        Self {
-            charts: vec![chart.into()],
-            app_version: None,
-            ca_file: None,
-            cert_file: None,
-            dependency_update: false,
-            destination: None,
-            insecure_skip_tls_verify: false,
-            key: None,
-            key_file: None,
-            keyring: None,
-            passphrase: None,
-            password: None,
-            plain_http: false,
-            sign: false,
-            username: None,
-            version: None,
-        }
+        Self::builder(chart).build()
     }
 }
 

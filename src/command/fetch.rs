@@ -45,11 +45,14 @@ pub struct Pulled {
 /// unpacks it. The destination directory must exist. Helm's several-charts form is a loop over
 /// the charts with the same flags (`pkg/cmd/pull.go`), so this command pulls one chart; run it once
 /// per chart.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, bon::Builder)]
+#[builder(on(PathBuf, into), on(bool, default))]
 pub struct Pull {
     /// The chart to download (`[chart URL | repo/chartname]`).
+    #[builder(start_fn)]
     pub chart: ChartRef,
     /// The chart download flags, including `--verify` and `--keyring`.
+    #[builder(default)]
     pub chart_path: ChartPathOptions,
     /// Flag `--devel`: use development versions too (`--version '>0.0.0-0'`); ignored when a
     /// version is set.
@@ -69,15 +72,7 @@ impl Pull {
     /// Pulls `chart` with Helm's defaults.
     #[must_use]
     pub fn new(chart: ChartRef) -> Self {
-        Self {
-            chart,
-            chart_path: ChartPathOptions::default(),
-            devel: false,
-            untar: false,
-            untardir: None,
-            destination: None,
-            prov: false,
-        }
+        Self::builder(chart).build()
     }
 }
 
@@ -91,12 +86,20 @@ impl Command for Pull {
 /// The `password` never reaches argv: the CLI backend writes it, with the username, to a `0600`
 /// temporary registry config for the registry host of `remote`, like
 /// [`ChartPathOptions::password`].
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, bon::Builder)]
+#[builder(
+    on(String, into),
+    on(PathBuf, into),
+    on(Secret, into),
+    on(bool, default)
+)]
 pub struct Push {
     /// The packaged chart (`[chart]`), a `.tgz` file.
+    #[builder(start_fn)]
     pub chart: PathBuf,
     /// The registry to push to (`[remote]`), `oci://host/path`; Helm appends the chart name and
     /// version.
+    #[builder(start_fn)]
     pub remote: String,
     /// Flag `--cert-file`: the registry client SSL certificate.
     pub cert_file: Option<PathBuf>,
@@ -118,17 +121,7 @@ impl Push {
     /// Pushes `chart` to `remote` with Helm's defaults.
     #[must_use]
     pub fn new(chart: impl Into<PathBuf>, remote: impl Into<String>) -> Self {
-        Self {
-            chart: chart.into(),
-            remote: remote.into(),
-            cert_file: None,
-            key_file: None,
-            ca_file: None,
-            insecure_skip_tls_verify: false,
-            plain_http: false,
-            username: None,
-            password: None,
-        }
+        Self::builder(chart, remote).build()
     }
 }
 
@@ -138,9 +131,11 @@ impl Command for Push {
 
 /// `helm verify`: verifies a packaged chart against the `PATH.prov` file next to it. Failure is
 /// the error; success returns the signer and the verified hash.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, bon::Builder)]
+#[builder(on(PathBuf, into))]
 pub struct Verify {
     /// The packaged chart (`PATH`); `PATH.prov` must sit next to it.
+    #[builder(start_fn)]
     pub path: PathBuf,
     /// Flag `--keyring`: the keyring that holds the public keys.
     pub keyring: Option<PathBuf>,
@@ -150,10 +145,7 @@ impl Verify {
     /// Verifies the archive at `path`.
     #[must_use]
     pub fn new(path: impl Into<PathBuf>) -> Self {
-        Self {
-            path: path.into(),
-            keyring: None,
-        }
+        Self::builder(path).build()
     }
 }
 

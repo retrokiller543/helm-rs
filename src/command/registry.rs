@@ -7,9 +7,16 @@ use crate::options::Secret;
 ///
 /// The password or identity token reaches Helm through `--password-stdin` (never argv). Without a
 /// password Helm prompts on a terminal, which a backend run does not have, so it fails.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, bon::Builder)]
+#[builder(
+    on(String, into),
+    on(PathBuf, into),
+    on(Secret, into),
+    on(bool, default)
+)]
 pub struct RegistryLogin {
     /// The registry host (`host`).
+    #[builder(start_fn)]
     pub host: String,
     /// Flag `--username` (`-u`); empty with a password means an identity token.
     pub username: Option<String>,
@@ -31,16 +38,7 @@ impl RegistryLogin {
     /// Logs in to `host` with Helm's defaults.
     #[must_use]
     pub fn new(host: impl Into<String>) -> Self {
-        Self {
-            host: host.into(),
-            username: None,
-            password: None,
-            cert_file: None,
-            key_file: None,
-            ca_file: None,
-            insecure: false,
-            plain_http: false,
-        }
+        Self::builder(host).build()
     }
 }
 
@@ -49,9 +47,11 @@ impl Command for RegistryLogin {
 }
 
 /// `helm registry logout`: removes the stored credentials of a registry.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, bon::Builder)]
+#[builder(on(String, into))]
 pub struct RegistryLogout {
     /// The registry host (`host`).
+    #[builder(start_fn)]
     pub host: String,
 }
 
@@ -59,7 +59,7 @@ impl RegistryLogout {
     /// Logs out of `host`.
     #[must_use]
     pub fn new(host: impl Into<String>) -> Self {
-        Self { host: host.into() }
+        Self::builder(host).build()
     }
 }
 

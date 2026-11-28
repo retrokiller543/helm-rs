@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use crate::backend::Command;
+use crate::command::builder_collections;
 use crate::values::Values;
 
 /// `helm lint` (`pkg/cmd/lint.go`, `pkg/action/lint.go`): checks charts and returns the findings.
@@ -8,12 +9,15 @@ use crate::values::Values;
 /// A chart with errors (or, with `strict`, warnings) makes Helm exit non-zero; that is a result,
 /// not an error: read [`LintReport::passed`]. An error is returned only when Helm could not lint
 /// at all (for example an unreadable values file).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, bon::Builder)]
+#[builder(start_fn(name = start, vis = ""), on(String, into), on(bool, default))]
 #[allow(clippy::struct_excessive_bools, reason = "one field per Helm flag")]
 pub struct Lint {
     /// The `PATH` arguments: chart directories or `.tgz` archives; at least one.
+    #[builder(field)]
     pub paths: Vec<PathBuf>,
     /// Flags `-f`, `--set`, `--set-string`, `--set-file`, `--set-json` and `--set-literal`.
+    #[builder(default)]
     pub values: Values,
     /// Flag `--kube-version`: the Kubernetes version for capabilities and deprecation checks.
     pub kube_version: Option<String>,
@@ -28,19 +32,21 @@ pub struct Lint {
     pub with_subcharts: bool,
 }
 
+builder_collections! {
+    LintBuilder, lint_builder;
+    vec paths / path: PathBuf, "`PATH` arguments", "the chart directories or `.tgz` archives";
+}
+
 impl Lint {
+    /// Starts building a lint of the chart at `path`, the first of the required `PATH...`.
+    pub fn builder(path: impl Into<PathBuf>) -> LintBuilder {
+        Self::start().path(path)
+    }
+
     /// Lints the chart at `path` with Helm's defaults.
     #[must_use]
     pub fn new(path: impl Into<PathBuf>) -> Self {
-        Self {
-            paths: vec![path.into()],
-            values: Values::default(),
-            kube_version: None,
-            quiet: false,
-            skip_schema_validation: false,
-            strict: false,
-            with_subcharts: false,
-        }
+        Self::builder(path).build()
     }
 }
 

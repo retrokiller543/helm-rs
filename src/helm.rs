@@ -8,6 +8,20 @@ use crate::options::GlobalOptions;
 
 /// A Helm handle: a backend plus the global options applied to every command. Cloning is cheap
 /// (the backend is shared); the `with_*` methods return a modified clone.
+///
+/// Commands are built with their derived builders (see the crate documentation) and run with
+/// [`Helm::run`]:
+///
+/// ```no_run
+/// # async fn demo() -> helm_rs::Result<()> {
+/// use helm_rs::Helm;
+/// use helm_rs::command::Uninstall;
+///
+/// let helm = Helm::detect().await?.with_namespace("prod");
+///
+/// helm.run(Uninstall::builder("web").release("web-db").keep_history(true).build()).await?;
+/// # Ok(()) }
+/// ```
 #[derive(Debug)]
 pub struct Helm<B: Backend> {
     backend: Arc<B>,

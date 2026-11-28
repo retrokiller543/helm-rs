@@ -7,7 +7,8 @@ use crate::release::{Revision, Status};
 /// `helm list -o json` (`pkg/cmd/list.go`). Helm's `--short`, `--no-headers` and `--time-format`
 /// only change the table or the time text, which the typed output replaces, so they are not
 /// fields (`--short` is the names of the result).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, bon::Builder)]
+#[builder(on(String, into), on(bool, default))]
 #[allow(clippy::struct_excessive_bools, reason = "one field per Helm flag")]
 pub struct List {
     /// Flag `--all-namespaces`: list across all namespaces.
@@ -44,7 +45,7 @@ impl List {
     /// Lists the releases of the current namespace with every setting left to Helm.
     #[must_use]
     pub fn new() -> Self {
-        Self::default()
+        Self::builder().build()
     }
 }
 

@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use super::builder_collections;
 use crate::backend::Command;
 use crate::options::Secret;
 
@@ -10,14 +11,17 @@ use crate::options::Secret;
 /// them (`pkg/getter/ocigetter.go` builds the registry client without basic auth), so only the
 /// username is modelled. Authenticate with [`RegistryLogin`](super::RegistryLogin), whose
 /// credentials the installer reads from `$HELM_CONFIG_HOME/registry/config.json`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, bon::Builder)]
+#[builder(on(String, into), on(PathBuf, into), on(bool, default))]
 pub struct PluginInstall {
     /// The plugin source (`<path|url>`).
+    #[builder(start_fn)]
     pub source: String,
     /// Flag `--version`: a version constraint (the latest when unset).
     pub version: Option<String>,
     /// Flag `--verify`: verify the signature before installing. Helm's default is true; `false`
     /// is passed as `--verify=false`. Local directories are never verified.
+    #[builder(default = true)]
     pub verify: bool,
     /// Flag `--keyring`: the public keyring used for verification.
     pub keyring: Option<PathBuf>,
@@ -39,18 +43,7 @@ impl PluginInstall {
     /// Installs `source` with Helm's defaults (signature verification on).
     #[must_use]
     pub fn new(source: impl Into<String>) -> Self {
-        Self {
-            source: source.into(),
-            version: None,
-            verify: true,
-            keyring: None,
-            cert_file: None,
-            key_file: None,
-            ca_file: None,
-            insecure_skip_tls_verify: false,
-            plain_http: false,
-            username: None,
-        }
+        Self::builder(source).build()
     }
 }
 
@@ -70,7 +63,8 @@ pub struct PluginInstalled {
 
 /// `helm plugin list`: the installed plugins. Helm has no machine output for it, so the CLI
 /// backend parses the table.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, bon::Builder)]
+#[builder(on(String, into))]
 pub struct PluginList {
     /// Flag `--type`: only plugins of this type (`cli/v1`, `getter/v1`, `postrenderer/v1`).
     pub kind: Option<String>,
@@ -108,14 +102,17 @@ pub enum Passphrase {
 }
 
 /// `helm plugin package`: packages a plugin directory into `NAME-VERSION.tgz`, signed by default.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, bon::Builder)]
+#[builder(on(String, into), on(PathBuf, into), on(bool, default))]
 pub struct PluginPackage {
     /// The plugin directory (`PATH`).
+    #[builder(start_fn)]
     pub path: PathBuf,
     /// Flag `--destination` (`-d`): where to write the tarball (Helm's default is `.`).
     pub destination: Option<PathBuf>,
     /// Flag `--sign`: sign the plugin with a PGP key and write a `.prov` file. Helm's default is
     /// true; `false` is passed as `--sign=false`.
+    #[builder(default = true)]
     pub sign: bool,
     /// Flag `--key`: the name of the signing key.
     pub key: Option<String>,
@@ -129,14 +126,7 @@ impl PluginPackage {
     /// Packages `path` with Helm's defaults (signing on).
     #[must_use]
     pub fn new(path: impl Into<PathBuf>) -> Self {
-        Self {
-            path: path.into(),
-            destination: None,
-            sign: true,
-            key: None,
-            keyring: None,
-            passphrase: None,
-        }
+        Self::builder(path).build()
     }
 }
 
@@ -145,19 +135,29 @@ impl Command for PluginPackage {
 }
 
 /// `helm plugin uninstall`: removes installed plugins.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, bon::Builder)]
+#[builder(start_fn(name = start, vis = ""))]
 pub struct PluginUninstall {
     /// The plugin names (`<plugin>...`); at least one.
+    #[builder(field)]
     pub names: Vec<String>,
 }
 
+builder_collections! {
+    PluginUninstallBuilder, plugin_uninstall_builder;
+    vec names / name: String, "`<plugin>` arguments", "the names of the plugins";
+}
+
 impl PluginUninstall {
+    /// Starts building for the plugins in `names`, the first of the required `<plugin>...`.
+    pub fn builder(names: impl IntoIterator<Item = impl Into<String>>) -> PluginUninstallBuilder {
+        Self::start().names(names)
+    }
+
     /// Uninstalls the named plugins.
     #[must_use]
     pub fn new(names: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        Self {
-            names: names.into_iter().map(Into::into).collect(),
-        }
+        Self::builder(names).build()
     }
 }
 
@@ -166,19 +166,29 @@ impl Command for PluginUninstall {
 }
 
 /// `helm plugin update`: updates installed plugins from their source.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, bon::Builder)]
+#[builder(start_fn(name = start, vis = ""))]
 pub struct PluginUpdate {
     /// The plugin names (`<plugin>...`); at least one.
+    #[builder(field)]
     pub names: Vec<String>,
 }
 
+builder_collections! {
+    PluginUpdateBuilder, plugin_update_builder;
+    vec names / name: String, "`<plugin>` arguments", "the names of the plugins";
+}
+
 impl PluginUpdate {
+    /// Starts building for the plugins in `names`, the first of the required `<plugin>...`.
+    pub fn builder(names: impl IntoIterator<Item = impl Into<String>>) -> PluginUpdateBuilder {
+        Self::start().names(names)
+    }
+
     /// Updates the named plugins.
     #[must_use]
     pub fn new(names: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        Self {
-            names: names.into_iter().map(Into::into).collect(),
-        }
+        Self::builder(names).build()
     }
 }
 
@@ -199,9 +209,11 @@ pub struct PluginVerification {
 
 /// `helm plugin verify`: verifies a plugin tarball against its `.prov` file. Failure is the error;
 /// success returns the signer and the verified hash.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, bon::Builder)]
+#[builder(on(PathBuf, into))]
 pub struct PluginVerify {
     /// The plugin tarball (`PATH`); `PATH.prov` must sit next to it.
+    #[builder(start_fn)]
     pub path: PathBuf,
     /// Flag `--keyring`: the keyring that holds the public keys.
     pub keyring: Option<PathBuf>,
@@ -211,10 +223,7 @@ impl PluginVerify {
     /// Verifies the tarball at `path`.
     #[must_use]
     pub fn new(path: impl Into<PathBuf>) -> Self {
-        Self {
-            path: path.into(),
-            keyring: None,
-        }
+        Self::builder(path).build()
     }
 }
 

@@ -40,7 +40,13 @@ impl ChartRef {
 /// refuses the command, because Helm 4.3 reads a repository password only from `--password` or a
 /// repository config entry (add the repository with a password first, then use
 /// [`ChartRef::Repo`]).
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, bon::Builder)]
+#[builder(
+    on(String, into),
+    on(PathBuf, into),
+    on(Secret, into),
+    on(bool, default)
+)]
 #[allow(clippy::struct_excessive_bools, reason = "one field per Helm flag")]
 pub struct ChartPathOptions {
     /// Flag `--version`: a version or a constraint such as `^2.0.0`.

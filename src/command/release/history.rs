@@ -6,9 +6,11 @@ use crate::go_json::omit_zero;
 use crate::release::{Revision, Status};
 
 /// `helm history -o json` (`pkg/cmd/history.go`): the revisions of a release, oldest first.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, bon::Builder)]
+#[builder(on(String, into), on(bool, default))]
 pub struct History {
     /// The `RELEASE_NAME` argument.
+    #[builder(start_fn)]
     pub release: String,
     /// Flag `--max`: how many revisions to include (Helm's default is 256).
     pub max: Option<u32>,
@@ -21,11 +23,7 @@ impl History {
     /// The history of `release` with every setting left to Helm.
     #[must_use]
     pub fn new(release: impl Into<String>) -> Self {
-        Self {
-            release: release.into(),
-            max: None,
-            show_rollback_revision: false,
-        }
+        Self::builder(release).build()
     }
 }
 

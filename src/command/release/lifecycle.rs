@@ -2,14 +2,17 @@ use std::time::Duration;
 
 use super::{DryRun, Force, ServerSide, WaitStrategy};
 use crate::backend::Command;
+use crate::command::builder_collections;
 use crate::release::Revision;
 
 /// `helm rollback` (`pkg/cmd/rollback.go`): rolls a release back to an earlier revision. Helm
 /// prints only a success line, so there is no output; read the result with
 /// [`Status`](crate::command::Status).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, bon::Builder)]
+#[builder(on(String, into), on(bool, default))]
 pub struct Rollback {
     /// The `RELEASE` argument.
+    #[builder(start_fn)]
     pub release: String,
     /// The `REVISION` argument; without it (or with revision 0) Helm rolls back to the previous
     /// revision.
@@ -40,20 +43,7 @@ impl Rollback {
     /// A rollback of `release` to the previous revision with every other setting left to Helm.
     #[must_use]
     pub fn new(release: impl Into<String>) -> Self {
-        Self {
-            release: release.into(),
-            revision: None,
-            cleanup_on_fail: false,
-            description: None,
-            dry_run: None,
-            force: None,
-            history_max: None,
-            no_hooks: false,
-            server_side: None,
-            timeout: None,
-            wait: None,
-            wait_for_jobs: false,
-        }
+        Self::builder(release).build()
     }
 }
 
@@ -90,10 +80,12 @@ impl Cascade {
 /// `ignore_not_found`, and for a dry run), which carries no more than success, so there is no
 /// output. A release that does not exist is [`Error::ReleaseNotFound`](crate::Error) unless
 /// `ignore_not_found` is set. Helm stops at the first failure; earlier releases stay uninstalled.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, bon::Builder)]
+#[builder(start_fn(name = start, vis = ""), on(String, into), on(bool, default))]
 #[allow(clippy::struct_excessive_bools, reason = "one field per Helm flag")]
 pub struct Uninstall {
     /// The `RELEASE_NAME` arguments (Helm needs at least one).
+    #[builder(field)]
     pub releases: Vec<String>,
     /// Flag `--cascade` (Helm's default is `background`).
     pub cascade: Option<Cascade>,
@@ -113,21 +105,21 @@ pub struct Uninstall {
     pub wait: Option<WaitStrategy>,
 }
 
+builder_collections! {
+    UninstallBuilder, uninstall_builder;
+    vec releases / release: String, "`RELEASE_NAME` arguments", "the releases to uninstall";
+}
+
 impl Uninstall {
+    /// Starts building an uninstall of `release`, the first of the required `RELEASE_NAME...`.
+    pub fn builder(release: impl Into<String>) -> UninstallBuilder {
+        Self::start().release(release)
+    }
+
     /// An uninstall of `release` with every other setting left to Helm.
     #[must_use]
     pub fn new(release: impl Into<String>) -> Self {
-        Self {
-            releases: vec![release.into()],
-            cascade: None,
-            description: None,
-            dry_run: false,
-            ignore_not_found: false,
-            keep_history: false,
-            no_hooks: false,
-            timeout: None,
-            wait: None,
-        }
+        Self::builder(release).build()
     }
 }
 
@@ -140,11 +132,14 @@ impl Command for Uninstall {
 /// (including a `TEST SUITE` block per test); the structured result is the hooks' `last_run` in
 /// the release read afterwards with [`Status`](crate::command::Status). A failing test makes
 /// Helm exit with an error, which is reported as [`Error::Backend`](crate::Error).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, bon::Builder)]
+#[builder(on(String, into), on(bool, default))]
 pub struct Test {
     /// The `RELEASE` argument.
+    #[builder(start_fn)]
     pub release: String,
     /// Flag `--filter`, repeated: `name=value` to include or `!name=value` to exclude a test.
+    #[builder(field)]
     pub filter: Vec<String>,
     /// Flag `--logs`: print the logs of the test pods.
     pub logs: bool,
@@ -152,16 +147,17 @@ pub struct Test {
     pub timeout: Option<Duration>,
 }
 
+builder_collections! {
+    TestBuilder, test_builder;
+    vec filter / add_filter: String, "repeated flag `--filter`",
+        "`name=value` to include or `!name=value` to exclude a test";
+}
+
 impl Test {
     /// A test run of `release` with every other setting left to Helm.
     #[must_use]
     pub fn new(release: impl Into<String>) -> Self {
-        Self {
-            release: release.into(),
-            filter: Vec::new(),
-            logs: false,
-            timeout: None,
-        }
+        Self::builder(release).build()
     }
 }
 

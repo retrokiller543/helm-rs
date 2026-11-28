@@ -8,11 +8,14 @@ use crate::manifest::Manifest;
 macro_rules! show_command {
     ($(#[$meta:meta])* $name:ident => $output:ty) => {
         $(#[$meta])*
-        #[derive(Debug, Clone, PartialEq)]
+        #[derive(Debug, Clone, PartialEq, bon::Builder)]
+        #[builder(on(bool, default))]
         pub struct $name {
             /// The chart to inspect (`[CHART]`).
+            #[builder(start_fn)]
             pub chart: ChartRef,
             /// The chart download flags.
+            #[builder(default)]
             pub chart_path: ChartPathOptions,
             /// Flag `--devel`: use development versions too (`--version '>0.0.0-0'`); ignored
             /// when a version is set.
@@ -23,7 +26,7 @@ macro_rules! show_command {
             /// Inspects `chart` with Helm's defaults.
             #[must_use]
             pub fn new(chart: ChartRef) -> Self {
-                Self { chart, chart_path: ChartPathOptions::default(), devel: false }
+                Self::builder(chart).build()
             }
         }
 
@@ -61,11 +64,14 @@ show_command! {
 /// exactly as in the file. `None` when the chart has none; an empty file is `Some("")` (Helm
 /// prints a newline for it and nothing for no file). With `jsonpath` the output is what the
 /// expression selects, and `None` means it selected nothing (or there are no values).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, bon::Builder)]
+#[builder(on(String, into), on(bool, default))]
 pub struct ShowValues {
     /// The chart to inspect (`[CHART]`).
+    #[builder(start_fn)]
     pub chart: ChartRef,
     /// The chart download flags.
+    #[builder(default)]
     pub chart_path: ChartPathOptions,
     /// Flag `--devel`: use development versions too (`--version '>0.0.0-0'`); ignored when a
     /// version is set.
@@ -79,12 +85,7 @@ impl ShowValues {
     /// Shows the values of `chart` with Helm's defaults.
     #[must_use]
     pub fn new(chart: ChartRef) -> Self {
-        Self {
-            chart,
-            chart_path: ChartPathOptions::default(),
-            devel: false,
-            jsonpath: None,
-        }
+        Self::builder(chart).build()
     }
 }
 

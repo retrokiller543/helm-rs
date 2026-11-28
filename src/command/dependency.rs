@@ -11,7 +11,13 @@ use crate::options::Secret;
 /// `password` never reaches argv: the CLI backend writes it, with the username, to a `0600`
 /// temporary registry config entry for the registry host of each `oci://` dependency of the chart,
 /// and refuses the command when the chart has none.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, bon::Builder)]
+#[builder(
+    on(String, into),
+    on(PathBuf, into),
+    on(Secret, into),
+    on(bool, default)
+)]
 #[allow(clippy::struct_excessive_bools, reason = "one field per Helm flag")]
 pub struct DependencyOptions {
     /// Flag `--verify`: verify the packages against signatures. `build` verifies when it can
@@ -41,11 +47,14 @@ pub struct DependencyOptions {
 macro_rules! dependency_command {
     ($(#[$meta:meta])* $name:ident) => {
         $(#[$meta])*
-        #[derive(Debug, Clone, PartialEq)]
+        #[derive(Debug, Clone, PartialEq, bon::Builder)]
+        #[builder(on(PathBuf, into))]
         pub struct $name {
             /// The chart directory (`CHART`).
+            #[builder(start_fn)]
             pub chart: PathBuf,
             /// The download and verification flags.
+            #[builder(default)]
             pub options: DependencyOptions,
         }
 
@@ -53,7 +62,7 @@ macro_rules! dependency_command {
             /// Runs on the chart in `chart` with Helm's defaults.
             #[must_use]
             pub fn new(chart: impl Into<PathBuf>) -> Self {
-                Self { chart: chart.into(), options: DependencyOptions::default() }
+                Self::builder(chart).build()
             }
         }
 
@@ -79,9 +88,11 @@ dependency_command! {
 /// `helm dependency list`: the dependencies a chart declares and whether `charts/` satisfies
 /// them. Helm has no machine output, so the CLI backend parses the table; it always passes
 /// `--max-col-width` with the largest value so that no cell is cut short.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, bon::Builder)]
+#[builder(on(PathBuf, into))]
 pub struct DependencyList {
     /// The chart directory or archive (`CHART`).
+    #[builder(start_fn)]
     pub chart: PathBuf,
 }
 
@@ -89,9 +100,7 @@ impl DependencyList {
     /// Lists the dependencies of the chart at `chart`.
     #[must_use]
     pub fn new(chart: impl Into<PathBuf>) -> Self {
-        Self {
-            chart: chart.into(),
-        }
+        Self::builder(chart).build()
     }
 }
 

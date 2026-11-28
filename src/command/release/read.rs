@@ -14,9 +14,11 @@ use crate::release::{ApplyMethod, Hook, Release, Revision, Status as ReleaseStat
 macro_rules! read_command {
     ($(#[$meta:meta])* $name:ident => $output:ty) => {
         $(#[$meta])*
-        #[derive(Debug, Clone, PartialEq, Eq)]
+        #[derive(Debug, Clone, PartialEq, Eq, bon::Builder)]
+        #[builder(on(String, into))]
         pub struct $name {
             /// The `RELEASE_NAME` argument.
+            #[builder(start_fn)]
             pub release: String,
             /// Flag `--revision`: read this revision instead of the latest.
             pub revision: Option<Revision>,
@@ -26,7 +28,7 @@ macro_rules! read_command {
             /// Reads the latest revision of `release`.
             #[must_use]
             pub fn new(release: impl Into<String>) -> Self {
-                Self { release: release.into(), revision: None }
+                Self::builder(release).build()
             }
         }
 
@@ -71,9 +73,11 @@ read_command! {
 /// offers plain Go template access to `.Release` (no functions, so no JSON encoder), which makes
 /// a typed result impossible; the output is the text. For structured data use [`Status`] plus
 /// [`GetManifest`], [`GetHooks`], [`GetValues`] and [`GetNotes`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, bon::Builder)]
+#[builder(on(String, into))]
 pub struct GetAll {
     /// The `RELEASE_NAME` argument.
+    #[builder(start_fn)]
     pub release: String,
     /// Flag `--revision`: read this revision instead of the latest.
     pub revision: Option<Revision>,
@@ -86,11 +90,7 @@ impl GetAll {
     /// Reads the latest revision of `release` as Helm's default text.
     #[must_use]
     pub fn new(release: impl Into<String>) -> Self {
-        Self {
-            release: release.into(),
-            revision: None,
-            template: None,
-        }
+        Self::builder(release).build()
     }
 }
 
@@ -100,9 +100,11 @@ impl Command for GetAll {
 
 /// `helm get values -o json` (`pkg/cmd/get_values.go`): the user-supplied values, or with `all`
 /// the computed ones. Helm prints `null` when no values were supplied.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, bon::Builder)]
+#[builder(on(String, into), on(bool, default))]
 pub struct GetValues {
     /// The `RELEASE_NAME` argument.
+    #[builder(start_fn)]
     pub release: String,
     /// Flag `--all`: all computed values, not only the user-supplied ones.
     pub all: bool,
@@ -114,11 +116,7 @@ impl GetValues {
     /// Reads the user-supplied values of the latest revision of `release`.
     #[must_use]
     pub fn new(release: impl Into<String>) -> Self {
-        Self {
-            release: release.into(),
-            all: false,
-            revision: None,
-        }
+        Self::builder(release).build()
     }
 }
 

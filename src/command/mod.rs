@@ -1,7 +1,18 @@
 //! Typed Helm commands, one file per group. Each command is a plain struct implementing
 //! [`Command`](crate::backend::Command); backends implement
 //! [`Execute`](crate::backend::Execute) for the ones they support.
+//!
+//! Each command and each option group (such as [`ChartPathOptions`]) has a derived `bon` builder:
+//! `Command::builder(required...)`, one setter per flag, `.build()`. A required argument cannot
+//! be left out:
+//!
+//! ```compile_fail,E0061
+//! use helm_rs::command::{Install, ReleaseName};
+//!
+//! let _ = Install::builder(ReleaseName::Generated);
+//! ```
 
+mod builder;
 mod chart_ref;
 mod dependency;
 mod env;
@@ -15,6 +26,7 @@ mod search;
 mod show;
 mod version;
 
+pub(crate) use builder::builder_collections;
 pub use chart_ref::{ChartPathOptions, ChartRef};
 pub use dependency::{
     DependencyBuild, DependencyList, DependencyListing, DependencyOptions, DependencyRow,
@@ -40,3 +52,6 @@ pub use repo::{RepoAdd, RepoIndex, RepoList, RepoRemove, RepoUpdate, Repository}
 pub use search::{HubChart, HubRepository, RepoChart, SearchHub, SearchRepo};
 pub use show::{ChartInfo, ShowAll, ShowChart, ShowCrds, ShowReadme, ShowValues};
 pub use version::{HelmVersion, Version};
+
+#[cfg(test)]
+mod tests;

@@ -1,27 +1,46 @@
 //! The one definition of the fields `install`, `upgrade` and `template` have in common
 //! (`addInstallFlags`, `pkg/cmd/install.go`).
 
-/// Declares a command struct made of its own `required` fields (constructor arguments), its own
-/// `flags` (each with its default) and the fields every install-like command shares, and writes a
-/// private `with_defaults(chart, required...)` constructor for the command's `new`.
+/// Declares a command struct made of its own `required` fields (the arguments of
+/// `builder(...)` and `new(...)`), its own `collections` (repeated flags, each with a builder
+/// setter for the whole collection and one for a single item), its own `flags` and the fields every
+/// install-like command shares, with the derived builder (`$builder`, in the state module
+/// `$state`) of all of them.
 macro_rules! release_command {
     (
         $(#[$meta:meta])*
-        $name:ident {
+        $name:ident, $builder:ident, $state:ident {
             required { $($(#[$rmeta:meta])* $rfield:ident: $rty:ty,)* }
-            flags { $($(#[$fmeta:meta])* $field:ident: $ty:ty = $default:expr,)* }
+            collections { $($efield:ident / $esingle:ident: $eitem:ty, $eflag:literal, $ewhat:literal;)* }
+            flags { $($(#[$fmeta:meta])* $field:ident: $ty:ty,)* }
         }
     ) => {
         $(#[$meta])*
-        #[derive(Debug, Clone, PartialEq)]
+        #[derive(Debug, Clone, PartialEq, ::bon::Builder)]
+        #[builder(on(String, into), on(PathBuf, into), on(bool, default))]
         #[allow(clippy::struct_excessive_bools, reason = "one field per Helm flag")]
         pub struct $name {
-            $($(#[$rmeta])* pub $rfield: $rty,)*
+            $(#[builder(start_fn)] $(#[$rmeta])* pub $rfield: $rty,)*
             /// The `CHART` argument.
+            #[builder(start_fn)]
             pub chart: $crate::command::ChartRef,
+            /// Flag `--labels`: labels for the release record (on `upgrade` they are merged into
+            /// the release's and the value `null` removes a label).
+            #[builder(field)]
+            pub labels: ::std::collections::BTreeMap<String, String>,
+            /// Flag `--post-renderer-args`, repeated: arguments for the post-renderer.
+            #[builder(field)]
+            pub post_renderer_args: Vec<String>,
+            $(
+                #[doc = concat!("Flag `", $eflag, "`, repeated: ", $ewhat, ".")]
+                #[builder(field)]
+                pub $efield: Vec<$eitem>,
+            )*
             /// Where to find the chart and how to authenticate.
+            #[builder(default)]
             pub chart_path: $crate::command::ChartPathOptions,
             /// Flags `-f`, `--set`, `--set-string`, `--set-file`, `--set-json` and `--set-literal`.
+            #[builder(default)]
             pub values: $crate::values::Values,
             $($(#[$fmeta])* pub $field: $ty,)*
             /// Flag `--create-namespace`: create the release namespace if it is missing (`upgrade`
@@ -42,15 +61,10 @@ macro_rules! release_command {
             pub enable_dns: bool,
             /// Flags `--force-replace` and `--force-conflicts`.
             pub force: Option<$crate::command::Force>,
-            /// Flag `--labels`: labels for the release record (on `upgrade` they are merged into
-            /// the release's and the value `null` removes a label).
-            pub labels: ::std::collections::BTreeMap<String, String>,
             /// Flag `--no-hooks`: skip hooks.
             pub no_hooks: bool,
             /// Flag `--post-renderer`: the name of a post-renderer plugin.
             pub post_renderer: Option<String>,
-            /// Flag `--post-renderer-args`, repeated: arguments for the post-renderer.
-            pub post_renderer_args: Vec<String>,
             /// Flag `--rollback-on-failure`: undo the operation when it fails (waits with `watcher`
             /// unless `wait` says otherwise).
             pub rollback_on_failure: bool,
@@ -71,36 +85,12 @@ macro_rules! release_command {
             pub wait_for_jobs: bool,
         }
 
-        impl $name {
-            /// The command with every flag at Helm's default.
-            fn with_defaults(chart: $crate::command::ChartRef, $($rfield: $rty),*) -> Self {
-                Self {
-                    $($rfield,)*
-                    chart,
-                    chart_path: $crate::command::ChartPathOptions::default(),
-                    values: $crate::values::Values::default(),
-                    $($field: $default,)*
-                    create_namespace: false,
-                    dependency_update: false,
-                    description: None,
-                    devel: false,
-                    disable_openapi_validation: false,
-                    dry_run: None,
-                    enable_dns: false,
-                    force: None,
-                    labels: ::std::collections::BTreeMap::new(),
-                    no_hooks: false,
-                    post_renderer: None,
-                    post_renderer_args: Vec::new(),
-                    rollback_on_failure: false,
-                    skip_crds: false,
-                    skip_schema_validation: false,
-                    take_ownership: false,
-                    timeout: None,
-                    wait: None,
-                    wait_for_jobs: false,
-                }
-            }
+        $crate::command::builder_collections! {
+            $builder, $state;
+            map labels / label: String, "flag `--labels`", "labels for the release record";
+            vec post_renderer_args / post_renderer_arg: String, "repeated flag `--post-renderer-args`",
+                "arguments for the post-renderer";
+            $(vec $efield / $esingle: $eitem, concat!("repeated flag `", $eflag, "`"), $ewhat;)*
         }
     };
 }
