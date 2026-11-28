@@ -1,0 +1,11 @@
+replicas: 1
+image: registry.example.com/web:1.0.0
+args: [--serve]
+podLabels: {tier: web}
+password: s3cr3t-pa55
+token: tok-3n-one
+extra: {name: extra-one}
+service: {enabled: false}
+keepVolume: true
+hookData: first
+testImage: busybox:1.36

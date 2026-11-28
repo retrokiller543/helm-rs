@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use super::{Error, Manifest, ManifestObject};
+use super::{Error, Manifest, ManifestObject, push_document};
 use crate::release::{DeletePolicy, Hook, HookEvent, OutputLogPolicy};
 
 /// The annotation naming a hook's events.
@@ -54,6 +54,22 @@ impl Rendered {
         }
 
         Ok(rendered)
+    }
+
+    /// The whole output as one [`Manifest`], in the order `helm template` prints it (CRDs,
+    /// resources, hooks): what [`Diff::between`](super::Diff::between) compares.
+    pub fn manifest(&self) -> Result<Manifest, Error> {
+        let mut text = String::new();
+
+        for object in self.crds.iter().chain(&self.resources) {
+            push_document(&mut text, object.source.as_deref(), &object.raw);
+        }
+
+        for hook in &self.hooks {
+            push_document(&mut text, Some(&hook.path), &hook.manifest);
+        }
+
+        Manifest::parse(&text)
     }
 }
 

@@ -1,0 +1,93 @@
+---
+# Source: diffdemo/templates/secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: web-credentials
+  labels:
+type: Opaque
+data:
+  password: bjN3LXBhNTUtbG9uZ2Vy
+stringData:
+  token: "tok-3n-one"
+
+---
+# Source: diffdemo/templates/extra.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: extra-two
+  namespace: other
+data:
+  note: same in both
+
+---
+# Source: diffdemo/templates/clusterrole.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: web-reader
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [get]
+
+---
+# Source: diffdemo/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-web
+spec:
+  ports:
+    - port: 80
+
+---
+# Source: diffdemo/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+        tier: web
+        track: canary
+    spec:
+      containers:
+        - name: web
+          image: "registry.example.com/web:1.0.0"
+          args:
+            - --serve
+            - --verbose
+---
+# Source: diffdemo/templates/hooks.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-hook
+  annotations:
+    "helm.sh/hook": pre-upgrade
+data:
+  value: "second"
+
+---
+# Source: diffdemo/templates/hooks.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web-test
+  annotations:
+    "helm.sh/hook": test
+spec:
+  restartPolicy: Never
+  containers:
+    - name: test
+      image: "busybox:1.37"
+

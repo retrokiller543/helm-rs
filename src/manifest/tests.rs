@@ -313,3 +313,18 @@ fn objects_convert_to_dynamic_and_typed() {
     assert_eq!(dynamic.types.expect("types").kind, "ServiceAccount");
     assert_eq!(dynamic.metadata.name.as_deref(), Some("myrel-sub"));
 }
+
+#[test]
+fn rendered_output_converts_back_to_one_manifest() {
+    let rendered = Rendered::parse(TEMPLATE).expect("rendered");
+    let manifest = rendered.manifest().expect("manifest");
+    let original = Manifest::parse(TEMPLATE).expect("parses");
+    let key = |objects: &[ManifestObject]| -> Vec<(Option<String>, serde_json::Value)> {
+        objects
+            .iter()
+            .map(|object| (object.source.clone(), object.value.clone()))
+            .collect()
+    };
+
+    assert_eq!(key(&manifest.objects), key(&original.objects));
+}

@@ -1,0 +1,37 @@
+---
+# Source: probe/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: myrel-cm
+data:
+  message: "hello"
+---
+# Source: probe/templates/hooks.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: myrel-pre
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation
+data:
+  a: b
+
+---
+# Source: probe/templates/tests/probe.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: myrel-probe
+  annotations:
+    "helm.sh/hook": test
+spec:
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: registry.k8s.io/coredns/coredns:v1.14.6
+      imagePullPolicy: IfNotPresent
+      args: ["-version"]
+

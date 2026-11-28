@@ -1,0 +1,45 @@
+shop, web-credentials, Secret (v1) has changed:
++ Changes suppressed on sensitive content of type Secret
+shop, web-hook, ConfigMap (v1) has changed:
+  # Source: diffdemo/templates/hooks.yaml
+  apiVersion: v1
+  kind: ConfigMap
+  metadata:
+    name: web-hook
+    annotations:
+      "helm.sh/hook": pre-upgrade
+  data:
+-   value: "first"
++   value: "second"
+shop, web-web, Deployment (apps) has changed:
++ Changes suppressed on sensitive content of type Deployment
+other, extra-one, ConfigMap (v1) has been removed:
+- # Source: diffdemo/templates/extra.yaml
+- apiVersion: v1
+- kind: ConfigMap
+- metadata:
+-   name: extra-one
+-   namespace: other
+- data:
+-   note: same in both
++ 
+other, extra-two, ConfigMap (v1) has been added:
+- 
++ # Source: diffdemo/templates/extra.yaml
++ apiVersion: v1
++ kind: ConfigMap
++ metadata:
++   name: extra-two
++   namespace: other
++ data:
++   note: same in both
+shop, web-web, Service (v1) has been added:
+- 
++ # Source: diffdemo/templates/service.yaml
++ apiVersion: v1
++ kind: Service
++ metadata:
++   name: web-web
++ spec:
++   ports:
++     - port: 80
