@@ -1,0 +1,215 @@
+name: Release
+
+# How a release happens (release-plz.toml):
+# - Every release is a PR from a `release-plz-*` branch. Merging it publishes the version it sets to
+#   crates.io and creates the `v<version>` tag and GitHub release. Pre-release versions become
+#   GitHub pre-releases.
+# - Stable: on each push to master, release-plz keeps a release PR open with the next version
+#   from the conventional commits.
+# - Manual: "Run workflow" on this workflow with an exact version (for example `0.1.0-rc.1`, or
+#   `0.1.0` to graduate) opens a release PR labelled `manual-release` that sets that version. It
+#   closes the stable release PR, if one is open.
+#
+# The stable release PR is not updated in three cases:
+# - Before the first release (version 0.0.0). It would "release" 0.0.0. The first release, for
+#   example 0.1.0-rc.1, is made with the manual workflow.
+# - While the version is a pre-release. release-plz would propose `rc.N+1` for every commit (its
+#   prerelease increment) and never graduate on its own. Further pre-releases and the stable
+#   version come from the manual workflow.
+# - While a `manual-release` PR is open. release-plz treats every open `release-plz-*` PR as its
+#   own and would force-push its computed version over the manual one, or close it.
+#
+# Secrets:
+# - CARGO_REGISTRY_TOKEN: crates.io token. The first publish needs it, because trusted publishing
+#   can't create a crate. After that the job can switch to trusted publishing (id-token: write,
+#   no token).
+# - RELEASE_PLZ_TOKEN (optional): opens the release PRs as a user instead of the built-in
+#   GITHUB_TOKEN, whose PRs don't trigger CI, so their checks never report. Without it the release
+#   PRs still open, but CI must be started by hand (close and reopen the PR). To create it:
+#   GitHub Settings > Developer settings > Personal access tokens > Fine-grained tokens >
+#   Generate new token. Set the resource owner to the account that owns this repository, select
+#   only this repository, and set Repository permissions to Contents: read and write, Pull
+#   requests: read and write and Issues: read and write (Issues is for the `manual-release`
+#   label). Then add it under the repository's Settings > Secrets and variables > Actions >
+#   New repository secret. Fine-grained tokens expire, so renew it before the expiry date.
+# Also enable "Allow GitHub Actions to create and approve pull requests" in the Actions settings.
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Exact version to release, e.g. 0.1.0-rc.1 (pre-release) or 0.1.0 (stable)"
+        required: true
+        type: string
+
+# No workflow-level concurrency: a group keeps one pending run and a newer push replaces it, so a
+# queued `release` run for a merged release PR could be dropped. Its replacement checks out a later
+# commit with no associated release PR and publishes nothing. Each `release` run only acts on its own
+# commit, so parallel runs are safe. `release-pr` coalesces, because only the newest master matters.
+
+jobs:
+  # Publishes the version a merged release PR set. It does nothing for any other push.
+  release:
+    if: github.event_name == 'push' && github.repository_owner == 'retrokiller543'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: release-plz/action@v0.5.148
+        with:
+          command: release
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASE_PLZ_TOKEN || secrets.GITHUB_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  # Keeps the stable release PR up to date, except while the version is a pre-release or a
+  # manual release PR is open.
+  release-pr:
+    if: github.event_name == 'push' && github.repository_owner == 'retrokiller543'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release-pr
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Stable release PR wanted?
+        id: wanted
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          manual=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --label manual-release --limit 1000 --json number -q length)
+          if [ "$version" = 0.0.0 ]; then
+            echo "::notice::never released; the first release goes through the manual workflow"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          elif [[ "$version" == *-* ]]; then
+            echo "::notice::$version is a pre-release; use the manual workflow for the next version"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          elif [ "$manual" != 0 ]; then
+            echo "::notice::a manual release PR is open; not touching it"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.wanted.outputs.run == 'true'
+        uses: dtolnay/rust-toolchain@stable
+      - if: steps.wanted.outputs.run == 'true'
+        uses: release-plz/action@v0.5.148
+        with:
+          command: release-pr
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASE_PLZ_TOKEN || secrets.GITHUB_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  # Opens a release PR that sets the exact version given. The version is reviewed in the PR and
+  # never changed in the publishing job.
+  prepare:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release-prepare
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write # the manual-release label
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ secrets.RELEASE_PLZ_TOKEN || secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Only from master
+        if: github.ref != 'refs/heads/master'
+        run: |
+          echo "::error::run this workflow on master, not ${GITHUB_REF}"
+          exit 1
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_PLZ_TOKEN || secrets.GITHUB_TOKEN }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: release-plz@0.4.3
+      - name: Check the version
+        run: |
+          current=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
+          if ! [[ "$VERSION" =~ $semver ]]; then
+            echo "::error::'$VERSION' is not a version like 0.1.0 or 0.1.0-rc.1"; exit 1
+          fi
+          # sort -V puts a pre-release after its stable version, so compare the cores first and
+          # only then the suffix: 0.1.0-rc.1 < 0.1.0.
+          newer=$(python3 - "$current" "$VERSION" <<'EOF'
+          import sys
+          def key(v):
+              core, _, pre = v.partition("-")
+              parts = []
+              for p in pre.split(".") if pre else []:
+                  parts.append((0, int(p), "") if p.isdigit() else (1, 0, p))
+              return tuple(map(int, core.split("."))), (1,) if not pre else (0, *parts)
+          print("yes" if key(sys.argv[2]) > key(sys.argv[1]) else "no")
+          EOF
+          )
+          if [ "$newer" != yes ]; then
+            echo "::error::$VERSION is not newer than the current version $current"; exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
+            echo "::error::tag v$VERSION already exists"; exit 1
+          fi
+      # `update` writes the changelog section for the new commits (under the version it computes),
+      # then `set-version` renames that section and sets Cargo.toml to the exact version.
+      # With no new commits (for example graduating 0.1.0-rc.1 to 0.1.0), `update` writes nothing,
+      # and `set-version` would rename the published section. Add a section and set the version
+      # directly instead.
+      - name: Set the version
+        run: |
+          release-plz update
+          if git diff --quiet -- CHANGELOG.md; then
+            date=$(date -u +%Y-%m-%d)
+            sed -i "0,/^## \[Unreleased\]\$/s//## [Unreleased]\n\n## [$VERSION] - $date\n\nNo changes since the previous release./" CHANGELOG.md
+            sed -i "0,/^version = \".*\"\$/s//version = \"$VERSION\"/" Cargo.toml
+          else
+            release-plz set-version "$VERSION"
+          fi
+          cargo update --workspace
+      - name: Open the release PR
+        run: |
+          branch="release-plz-v$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add -A
+          git commit -m "chore: release v$VERSION"
+          # The branch belongs to this workflow. A retry after a failed run replaces it, and an
+          # existing PR for it is reused.
+          git push --force origin "$branch"
+          # The stable release PR would be stale once this one merges, and merging it too would
+          # publish a version computed from an older master.
+          gh pr list --state open --limit 1000 --json number,headRefName \
+            -q ".[] | select(.headRefName | startswith(\"release-plz-\")) | select(.headRefName != \"$branch\") | .number" |
+            while read -r pr; do
+              gh pr close "$pr" --delete-branch --comment "Superseded by the manual release of v$VERSION."
+            done
+          gh label create manual-release --color FBCA04 --force \
+            --description "Release PR opened by the manual Release workflow"
+          if [ -n "$(gh pr list --state open --head "$branch" --json number -q '.[].number')" ]; then
+            echo "::notice::the release PR for $branch already exists; its branch was updated"
+            exit 0
+          fi
+          gh pr create --base master --head "$branch" --label manual-release \
+            --title "chore: release v$VERSION" \
+            --body "Sets the version to \`$VERSION\` (requested by ${GITHUB_ACTOR} through the manual Release workflow). Merging publishes it to crates.io and creates the \`v$VERSION\` tag and GitHub release."

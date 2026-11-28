@@ -71,3 +71,17 @@ says how to run them.
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
 [MIT license](LICENSE-MIT), at your option.
+
+## Releasing
+
+Every release is a PR from a `release-plz-*` branch. Merging it publishes that version to crates.io
+and creates the `v<version>` tag and GitHub release. A version with a pre-release suffix becomes a
+GitHub pre-release.
+
+- **Stable:** release-plz keeps a release PR open with the next version from the conventional commits.
+- **Pre-release, or an exact version:** run the *Release* workflow from the Actions tab with a version
+  such as `0.1.0-rc.1`. It opens a release PR that sets exactly that version. To graduate a
+  pre-release, run it again with the stable version, such as `0.1.0`.
+
+[`.github/workflows/release.yaml`](.github/workflows/release.yaml) explains when the stable release
+PR is held back, and which secrets the workflow needs.
