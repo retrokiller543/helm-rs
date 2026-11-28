@@ -53,19 +53,24 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: .github/release/go.mod
+          cache-dependency-path: .github/release/go.sum
+      - name: Build the release helper
+        run: go build -C .github/release -o "$RUNNER_TEMP/release" .
       - name: Releasable version?
         id: version
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          read_version='import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["version"])'
-          version=$(python3 -c "$read_version" Cargo.toml)
+          version=$("$RUNNER_TEMP/release" version)
           if ! git show "$BEFORE:Cargo.toml" > "$RUNNER_TEMP/before.toml" 2>/dev/null; then
             echo "::warning::the commit before this push ($BEFORE) is unknown; not publishing"
             echo "publish=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          before=$(python3 -c "$read_version" "$RUNNER_TEMP/before.toml")
+          before=$("$RUNNER_TEMP/release" version "$RUNNER_TEMP/before.toml")
           if [ "$version" = "$before" ]; then
             echo "::notice::this push leaves the version at $version; nothing to publish"
             echo "publish=false" >> "$GITHUB_OUTPUT"
@@ -115,9 +120,15 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: release-plz@0.4.3
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: .github/release/go.mod
+          cache-dependency-path: .github/release/go.sum
+      - name: Build the release helper
+        run: go build -C .github/release -o "$RUNNER_TEMP/release" .
       - name: Check the version
         run: |
-          current=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["version"])' Cargo.toml)
+          current=$("$RUNNER_TEMP/release" version)
           semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
           if ! [[ "$VERSION" =~ $semver ]]; then
             echo "::error::'$VERSION' is not a version like 0.1.0 or 0.1.0-rc.1"; exit 1
@@ -127,20 +138,8 @@ jobs:
           if [ "${VERSION%%-*}" != "$branch_version" ]; then
             echo "::error::$VERSION does not belong on $GITHUB_REF_NAME (expected $branch_version or $branch_version-<pre>)"; exit 1
           fi
-          # sort -V puts a pre-release after its stable version, so compare the cores first and
-          # only then the suffix: 0.1.0-rc.1 < 0.1.0.
-          newer=$(python3 - "$current" "$VERSION" <<'EOF'
-          import sys
-          def key(v):
-              core, _, pre = v.partition("-")
-              parts = []
-              for p in pre.split(".") if pre else []:
-                  parts.append((0, int(p), "") if p.isdigit() else (1, 0, p))
-              return tuple(map(int, core.split("."))), (1,) if not pre else (0, *parts)
-          print("yes" if key(sys.argv[2]) > key(sys.argv[1]) else "no")
-          EOF
-          )
-          if [ "$newer" != yes ]; then
+          # Semver precedence, so 0.1.0-rc.1 < 0.1.0-rc.2 < 0.1.0.
+          if ! "$RUNNER_TEMP/release" newer "$current" "$VERSION"; then
             echo "::error::$VERSION is not newer than the current version $current"; exit 1
           fi
           if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
@@ -161,14 +160,14 @@ jobs:
           else
             release-plz set-version "$VERSION"
           fi
-          set_to=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["version"])' Cargo.toml)
+          set_to=$("$RUNNER_TEMP/release" version)
           if [ "$set_to" != "$VERSION" ]; then
             echo "::error::Cargo.toml holds $set_to after setting $VERSION"; exit 1
           fi
           # A stable version's section only has the commits since its last pre-release. Copy in
           # what its pre-releases carried; their own sections stay as history.
           if [[ "$VERSION" != *-* ]]; then
-            python3 -I .github/scripts/fold_rc_changelog.py CHANGELOG.md "$VERSION"
+            "$RUNNER_TEMP/release" fold-changelog CHANGELOG.md "$VERSION"
           fi
           cargo update --workspace
       - name: Commit to the release branch
