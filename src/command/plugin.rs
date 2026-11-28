@@ -55,7 +55,17 @@ impl PluginInstall {
 }
 
 impl Command for PluginInstall {
-    type Output = ();
+    type Output = PluginInstalled;
+}
+
+/// What a successful `helm plugin install` printed (`pkg/cmd/plugin_install.go`, Helm v4.3.0).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PluginInstalled {
+    /// The name of the installed plugin (`Installed plugin:` line).
+    pub name: String,
+    /// The signer and hash Helm verified, as `plugin verify` reports them; `None` when Helm did
+    /// not verify (a local directory, or `verify` is false).
+    pub verification: Option<PluginVerification>,
 }
 
 /// `helm plugin list`: the installed plugins. Helm has no machine output for it, so the CLI

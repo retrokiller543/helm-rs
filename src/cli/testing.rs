@@ -88,3 +88,49 @@ pub(super) fn check_flags<C: CliCommand + Clone>(
         assert_eq!(argv(&command), expected, "{label}");
     }
 }
+
+/// A temporary chart directory whose `Chart.yaml` lists `dependencies` (YAML list items).
+pub(super) fn chart_with(dependencies: &str) -> tempfile::TempDir {
+    let dir = tempfile::TempDir::new().expect("temp dir");
+
+    std::fs::write(
+        dir.path().join("Chart.yaml"),
+        format!("apiVersion: v2\nname: c\nversion: 0.1.0\ndependencies:\n{dependencies}"),
+    )
+    .expect("Chart.yaml");
+
+    dir
+}
+
+/// The registry config the invocation passes as its last `--registry-config`: its `auths` map as
+/// `(host, base64 auth)` pairs and its file mode.
+pub(super) fn registry_auths(inv: &Invocation) -> (Vec<(String, String)>, u32) {
+    use std::os::unix::fs::PermissionsExt;
+
+    let args = strings(inv);
+    let at = args
+        .iter()
+        .rposition(|arg| arg == "--registry-config")
+        .expect("--registry-config");
+    let path = &args[at + 1];
+    let config: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(path).expect("config")).expect("json");
+    let mode = std::fs::metadata(path)
+        .expect("metadata")
+        .permissions()
+        .mode()
+        & 0o777;
+    let auths = config["auths"]
+        .as_object()
+        .expect("auths")
+        .iter()
+        .map(|(host, entry)| {
+            (
+                host.clone(),
+                entry["auth"].as_str().expect("auth").to_owned(),
+            )
+        })
+        .collect();
+
+    (auths, mode)
+}

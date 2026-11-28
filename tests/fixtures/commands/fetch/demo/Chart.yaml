@@ -1,0 +1,13 @@
+apiVersion: v2
+name: demo
+description: A chart that has every part helm show prints
+type: application
+version: 0.1.0
+appVersion: "1.2.3"
+home: https://example.com/demo
+keywords: [demo, show]
+maintainers:
+  - name: Jane
+    email: jane@example.com
+annotations:
+  example.com/note: "a < b"

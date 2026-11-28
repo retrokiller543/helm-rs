@@ -1,0 +1,34 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+annotations:
+  example.com/note: a < b
+apiVersion: v2
+appVersion: 1.2.3
+description: A chart that has every part helm show prints
+home: https://example.com/demo
+keywords:
+- - demo
+- - show
+maintainers:
+- - email: jane@example.com
+  name: Jane
+name: demo
+type: application
+version: 0.1.0
+
+...
+files:
+  demo-0.1.0.tgz: sha256:49436395949f449ddf0865932fdeb6ad1bf8fe8c698456b7cb3e74096b08f6e9
+
+-----BEGIN PGP SIGNATURE-----
+
+wsC5BAEBCgBtBYJrCnTGCRDulDPDnczGI0UUAAAAAAAcACBzYWx0QG5vdGF0aW9u
+cy5vcGVucGdwanMub3Jn8dZWw9ap86oVubteppFu2jwfcb4+B7aLA/qUOYfj1VAW
+IQSK5rfpoDi7O8hUdwzulDPDnczGIwAASf8IAK+ByVX2+xV5tMU1zzniKgMhBCk4
+q+9aVGl0oGq2Sfxay1IyrnnZmvnJ+3t0KFk7I0PbtaTjNo7jZReJBQIkSN8yhHMh
+Kh9WQq1hJeqGasLgstWNouLSIeFNiKT1uZuRq0EXQAkNTdnDsCeBtlddeTBrMzx1
+GG3zCzdXKQ/eZonSe4pf8hBB13+AFRAk1ybI8XnBiciO/RCSySFQYNn9+I6nM4Ux
+O/UIRilMDzZU73EuCarvArOE/jZdXtbDwSWZZjnIqOX1CvfrTjfwjnuZT2l15y7/
+GJGIRdvTcW/9Uw5m/uE2lGI5b5dcp/g1Vy4AnNm+kFfoRu2tGppOm7vDAv8=
+-----END PGP SIGNATURE-----

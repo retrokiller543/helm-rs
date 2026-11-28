@@ -1,0 +1,5 @@
+Verifying plugin signature...
+Signed by: helm-rs test plain <plain@example.invalid>
+Using Key With Fingerprint: 8AE6B7E9A038BB3BC854770CEE9433C39DCCC623
+Plugin Hash Verified: sha256:c703d420f6c81af94bb767f17b9c666d16c4ec4e3d8698428b20ad61657cd931
+Installed plugin: hello

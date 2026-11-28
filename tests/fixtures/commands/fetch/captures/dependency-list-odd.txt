@@ -1,0 +1,7 @@
+NAME       	VERSION         	REPOSITORY        	STATUS          
+misnamed   	1.0.0           	file://../misnamed	misnamed        
+badver     	not-a-constraint	file://../badver  	invalid version 
+many       	1.0.0           	file://../many    	too many matches
+bad[pattern	1.0.0           	file://../x       	bad pattern     
+
+WARNING: "odd/charts/misnamed-1.0.0.tgz" is not in Chart.yaml.

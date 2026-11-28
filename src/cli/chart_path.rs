@@ -7,8 +7,10 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 
 use super::Invocation;
+use crate::chart::Chart;
 use crate::command::{ChartPathOptions, ChartRef};
 use crate::error::{Error, Result};
+use crate::options::Secret;
 
 /// Writes the chart download flags. A password is delivered through a temporary registry config
 /// (see [`ChartPathOptions`]), never as `--password`.
@@ -31,16 +33,8 @@ pub(crate) fn chart_path(
         let user = username.take().ok_or_else(|| {
             Error::InvalidCommand("a registry password needs a username".to_owned())
         })?;
-        let host = reference.strip_prefix("oci://").unwrap_or(reference);
-        let host = host.split('/').next().unwrap_or(host);
-        let auth = STANDARD.encode(format!("{user}:{}", password.expose()));
-        let mut config = read_registry_config(&effective_registry_config(inv))?;
 
-        config["auths"][host] = json!({ "auth": auth });
-
-        let path = inv.temp_file(&serde_json::to_vec(&config)?)?;
-
-        inv.option("--registry-config", Some(&path));
+        registry_auth(inv, &[oci_host(reference)], user, password)?;
     }
 
     inv.option("--version", o.version.as_ref());
@@ -54,6 +48,60 @@ pub(crate) fn chart_path(
     inv.switch("--insecure-skip-tls-verify", o.insecure_skip_tls_verify);
     inv.switch("--plain-http", o.plain_http);
     inv.switch("--pass-credentials", o.pass_credentials);
+
+    Ok(())
+}
+
+/// The registry host of an `oci://host/path` reference (or of `host/path`).
+pub(crate) fn oci_host(reference: &str) -> &str {
+    let host = reference.strip_prefix("oci://").unwrap_or(reference);
+
+    host.split('/').next().unwrap_or(host)
+}
+
+/// The registry hosts of the `oci://` dependencies the charts at `paths` declare or lock, each
+/// once.
+pub(crate) fn oci_hosts<'a>(paths: impl IntoIterator<Item = &'a Path>) -> Result<Vec<String>> {
+    let mut hosts: Vec<String> = Vec::new();
+
+    for path in paths {
+        let chart = Chart::load(path)?;
+        let locked = chart.lock.iter().flat_map(|lock| &lock.dependencies);
+
+        for dependency in chart.metadata.dependencies.iter().chain(locked).flatten() {
+            let Some(rest) = dependency.repository.strip_prefix("oci://") else {
+                continue;
+            };
+            let host = oci_host(rest);
+
+            if !hosts.iter().any(|known| known == host) {
+                hosts.push(host.to_owned());
+            }
+        }
+    }
+
+    Ok(hosts)
+}
+
+/// Gives Helm the credentials of `username` for every registry in `hosts` without putting the
+/// password in argv: writes one `0600` temporary registry config, a copy of the effective one with
+/// an `auths` entry per host, and passes it as `--registry-config`.
+pub(crate) fn registry_auth(
+    inv: &mut Invocation,
+    hosts: &[&str],
+    username: &str,
+    password: &Secret,
+) -> Result<()> {
+    let auth = STANDARD.encode(format!("{username}:{}", password.expose()));
+    let mut config = read_registry_config(&effective_registry_config(inv))?;
+
+    for host in hosts {
+        config["auths"][*host] = json!({ "auth": auth });
+    }
+
+    let path = inv.temp_file(&serde_json::to_vec(&config)?)?;
+
+    inv.option("--registry-config", Some(&path));
 
     Ok(())
 }

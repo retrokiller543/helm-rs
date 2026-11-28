@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::cli::{CliCommand, Invocation, flags};
+use crate::cli::{CliCommand, Invocation, flags, oci_hosts, registry_auth};
 use crate::command::{Package, Passphrase};
 use crate::error::{Error, Result};
 
@@ -20,10 +20,31 @@ impl CliCommand for Package {
             ));
         }
 
+        let mut username = self.username.as_deref();
+
         inv.arg("package");
 
         for chart in &self.charts {
             inv.arg(chart);
+        }
+
+        if let Some(password) = &self.password {
+            let user = username.take().ok_or_else(|| {
+                Error::InvalidCommand("a registry password needs a username".to_owned())
+            })?;
+            let hosts = oci_hosts(self.charts.iter().map(PathBuf::as_path))?;
+
+            if hosts.is_empty() {
+                return Err(Error::InvalidCommand(
+                    "Helm uses a package password only for oci:// dependencies, and these \
+                     charts have none"
+                        .to_owned(),
+                ));
+            }
+
+            let hosts: Vec<&str> = hosts.iter().map(String::as_str).collect();
+
+            registry_auth(inv, &hosts, user, password)?;
         }
 
         flags! { inv, self;
@@ -54,12 +75,10 @@ impl CliCommand for Package {
             None => {}
         }
 
-        flags! { inv, self;
-            switch("--plain-http", plain_http);
-            switch("--sign", sign);
-            option("--username", username);
-            option("--version", version);
-        }
+        inv.switch("--plain-http", self.plain_http);
+        inv.switch("--sign", self.sign);
+        inv.option("--username", username);
+        inv.option("--version", self.version.as_ref());
 
         Ok(())
     }

@@ -1,0 +1,3 @@
+Signed by: helm-rs test plain <plain@example.invalid>
+Using Key With Fingerprint: 8AE6B7E9A038BB3BC854770CEE9433C39DCCC623
+Chart Hash Verified: sha256:49436395949f449ddf0865932fdeb6ad1bf8fe8c698456b7cb3e74096b08f6e9

@@ -1,0 +1,17 @@
+apiVersion: v2
+name: odd
+description: A chart whose dependencies are in the rarer states
+version: 0.1.0
+dependencies:
+  - name: misnamed
+    version: 1.0.0
+    repository: file://../misnamed
+  - name: badver
+    version: not-a-constraint
+    repository: file://../badver
+  - name: many
+    version: 1.0.0
+    repository: file://../many
+  - name: "bad[pattern"
+    version: 1.0.0
+    repository: file://../x

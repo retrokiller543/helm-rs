@@ -1,0 +1,2 @@
+Pulled: 127.0.0.1:24616/fixture/demo:0.1.0
+Digest: sha256:07fb5546e98b5dac606508a8de01c305c7d364e41734f37e75fb75db803dabb8

@@ -1,0 +1,4 @@
+apiVersion: v2
+name: bare
+description: A chart with only a Chart.yaml and a template
+version: 0.1.0

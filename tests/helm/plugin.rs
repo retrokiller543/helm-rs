@@ -43,12 +43,16 @@ async fn plugins_are_installed_listed_and_uninstalled() {
 
     assert_eq!(installed(&home).await.len(), 0);
 
-    for name in ["hello", "legacy"] {
-        helm.run(PluginInstall::new(
-            plugin_dir(&home, name).to_string_lossy(),
-        ))
-        .await
-        .expect("install");
+    for (name, installed) in [("hello", "hello"), ("legacy", "oldie")] {
+        let output = helm
+            .run(PluginInstall::new(
+                plugin_dir(&home, name).to_string_lossy(),
+            ))
+            .await
+            .expect("install");
+
+        assert_eq!(output.name, installed);
+        assert_eq!(output.verification, None);
     }
 
     let all = helm.run(PluginList::default()).await.expect("list");
@@ -244,7 +248,16 @@ async fn install_verifies_a_signed_package_against_the_keyring() {
     ));
     assert_eq!(installed(&home).await.len(), 0);
 
-    helm.run(install("pubring.gpg")).await.expect("install");
+    let installed = helm.run(install("pubring.gpg")).await.expect("install");
+    let verification = installed.verification.expect("verification");
+
+    assert_eq!(installed.name, "hello");
+    assert_eq!(
+        verification.signed_by,
+        ["helm-rs test plain <plain@example.invalid>"]
+    );
+    assert_eq!(verification.fingerprint.len(), 40);
+    assert!(verification.hash.starts_with("sha256:"));
 
     let all = helm.run(PluginList::default()).await.expect("list");
 

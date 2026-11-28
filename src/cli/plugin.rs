@@ -1,7 +1,8 @@
+use super::verification::{parse_signature, require_signature};
 use super::{CliCommand, Invocation, flags};
 use crate::command::{
-    Passphrase, Plugin, PluginInstall, PluginList, PluginPackage, PluginUninstall, PluginUpdate,
-    PluginVerification, PluginVerify,
+    Passphrase, Plugin, PluginInstall, PluginInstalled, PluginList, PluginPackage, PluginUninstall,
+    PluginUpdate, PluginVerification, PluginVerify,
 };
 use crate::error::{Error, Result};
 
@@ -58,8 +59,27 @@ impl CliCommand for PluginInstall {
         Ok(())
     }
 
-    fn parse(&self, _stdout: String) -> Result<()> {
-        Ok(())
+    fn parse(&self, stdout: String) -> Result<PluginInstalled> {
+        let name = stdout
+            .lines()
+            .find_map(|line| line.strip_prefix("Installed plugin: "))
+            .ok_or_else(|| Error::Parse {
+                command: "helm plugin install",
+                message: format!("no \"Installed plugin: \" line in {stdout:?}"),
+            })?;
+        let verification =
+            parse_signature("helm plugin install", &stdout, "Plugin Hash Verified: ")?.map(
+                |(signed_by, fingerprint, hash)| PluginVerification {
+                    signed_by,
+                    fingerprint,
+                    hash,
+                },
+            );
+
+        Ok(PluginInstalled {
+            name: name.to_owned(),
+            verification,
+        })
     }
 }
 
@@ -181,26 +201,13 @@ impl CliCommand for PluginVerify {
     }
 
     fn parse(&self, stdout: String) -> Result<PluginVerification> {
-        let signed_by: Vec<String> = stdout
-            .lines()
-            .filter_map(|line| line.strip_prefix("Signed by: "))
-            .map(str::to_owned)
-            .collect();
-        let field = |prefix: &str| {
-            stdout
-                .lines()
-                .find_map(|line| line.strip_prefix(prefix))
-                .map(str::to_owned)
-                .ok_or_else(|| Error::Parse {
-                    command: "helm plugin verify",
-                    message: format!("no {prefix:?} line in {stdout:?}"),
-                })
-        };
+        let (signed_by, fingerprint, hash) =
+            require_signature("helm plugin verify", &stdout, "Plugin Hash Verified: ")?;
 
         Ok(PluginVerification {
             signed_by,
-            fingerprint: field("Using Key With Fingerprint: ")?,
-            hash: field("Plugin Hash Verified: ")?,
+            fingerprint,
+            hash,
         })
     }
 }

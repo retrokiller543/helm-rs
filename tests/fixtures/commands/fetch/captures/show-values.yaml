@@ -1,0 +1,6 @@
+# Default values for demo.
+replicas: 2
+image:
+  repository: nginx
+  tag: "1.27"
+

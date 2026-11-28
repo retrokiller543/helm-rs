@@ -43,16 +43,16 @@ Usage: `helm dependency build CHART [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
-| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
-| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
-| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
-| `--keyring` | string | keyring containing public keys (default "~/.gnupg/pubring.gpg") | todo |
-| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
-| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
-| `--skip-refresh` |  | do not refresh the local repository cache | todo |
-| `--username` | string | chart repository username where to locate the requested chart | todo |
-| `--verify` |  | verify the packages against signatures | todo |
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | done |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | done |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | done |
+| `--key-file` | string | identify HTTPS client using this SSL key file | done |
+| `--keyring` | string | keyring containing public keys (default "~/.gnupg/pubring.gpg") | done |
+| `--password` | string | chart repository password where to locate the requested chart | done (`DependencyOptions::password`; written to a `0600` temporary registry config for each `oci://` host of the chart's dependencies, never argv) |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | done |
+| `--skip-refresh` |  | do not refresh the local repository cache | done |
+| `--username` | string | chart repository username where to locate the requested chart | done |
+| `--verify` |  | verify the packages against signatures | done |
 
 ## `helm dependency list`
 
@@ -60,7 +60,7 @@ Usage: `helm dependency list CHART [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--max-col-width` | uint | maximum column width for output table (default 80) | todo |
+| `--max-col-width` | uint | maximum column width for output table (default 80) | n/a (table only: the backend always passes the largest width so no cell is cut) |
 
 ## `helm dependency update`
 
@@ -68,16 +68,16 @@ Usage: `helm dependency update CHART [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
-| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
-| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
-| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
-| `--keyring` | string | keyring containing public keys (default "~/.gnupg/pubring.gpg") | todo |
-| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
-| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
-| `--skip-refresh` |  | do not refresh the local repository cache | todo |
-| `--username` | string | chart repository username where to locate the requested chart | todo |
-| `--verify` |  | verify the packages against signatures | todo |
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | done |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | done |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | done |
+| `--key-file` | string | identify HTTPS client using this SSL key file | done |
+| `--keyring` | string | keyring containing public keys (default "~/.gnupg/pubring.gpg") | done |
+| `--password` | string | chart repository password where to locate the requested chart | done (`DependencyOptions::password`; written to a `0600` temporary registry config for each `oci://` host of the chart's dependencies, never argv) |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | done |
+| `--skip-refresh` |  | do not refresh the local repository cache | done |
+| `--username` | string | chart repository username where to locate the requested chart | done |
+| `--verify` |  | verify the packages against signatures | done |
 
 ## `helm env`
 
@@ -259,7 +259,7 @@ Usage: `helm package [CHART_PATH] [...] [flags]`
 | `--key-file` | string | identify HTTPS client using this SSL key file | done |
 | `--keyring` | string | location of a public keyring (default "~/.gnupg/pubring.gpg") | done |
 | `--passphrase-file` | string | location of a file which contains the passphrase for the signing key. Use "-" in order to read from stdin. | done (`Passphrase`: a file, or a secret through stdin `-`) |
-| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
+| `--password` | string | chart repository password where to locate the requested chart | done (`Package::password`; written to a `0600` temporary registry config for every `oci://` dependency host of the charts, never argv) |
 | `--plain-http` |  | use insecure HTTP connections for the chart download | done |
 | `--sign` |  | use a PGP private key to sign this package | done (needs `--key`; see `Package`) |
 | `--username` | string | chart repository username where to locate the requested chart | done |
@@ -328,25 +328,27 @@ Usage: `helm plugin verify [PATH] [flags]`
 
 Usage: `helm pull [chart URL | repo/chartname] [...] [flags]`
 
+The repeated `[...]` form is a loop over the charts with the same flags, so `Pull` takes one chart and the caller repeats it (each pull is independent; Helm itself stops at the first failure).
+
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
-| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
-| `-d, --destination` | string | location to write the chart. If this and untardir are specified, untardir is appended to this (default ".") | todo |
-| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored. | todo |
-| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
-| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
-| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | todo |
-| `--pass-credentials` |  | pass credentials to all domains | todo |
-| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
-| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
-| `--prov` |  | fetch the provenance file, but don't perform verification | todo |
-| `--repo` | string | chart repository url where to locate the requested chart | todo |
-| `--untar` |  | if set to true, will untar the chart after downloading it | todo |
-| `--untardir` | string | if untar is specified, this flag specifies the name of the directory into which the chart is expanded (default ".") | todo |
-| `--username` | string | chart repository username where to locate the requested chart | todo |
-| `--verify` |  | verify the package before using it | todo |
-| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | todo |
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | done |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | done |
+| `-d, --destination` | string | location to write the chart. If this and untardir are specified, untardir is appended to this (default ".") | done |
+| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored. | done |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | done |
+| `--key-file` | string | identify HTTPS client using this SSL key file | done |
+| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | done |
+| `--pass-credentials` |  | pass credentials to all domains | done |
+| `--password` | string | chart repository password where to locate the requested chart | done (`ChartPathOptions::password`; for `oci://` charts written to a `0600` temporary registry config, never argv; refused for other charts) |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | done |
+| `--prov` |  | fetch the provenance file, but don't perform verification | done |
+| `--repo` | string | chart repository url where to locate the requested chart | done |
+| `--untar` |  | if set to true, will untar the chart after downloading it | done |
+| `--untardir` | string | if untar is specified, this flag specifies the name of the directory into which the chart is expanded (default ".") | done |
+| `--username` | string | chart repository username where to locate the requested chart | done |
+| `--verify` |  | verify the package before using it | done |
+| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | done |
 
 ## `helm push`
 
@@ -354,13 +356,13 @@ Usage: `helm push [chart] [remote] [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
-| `--cert-file` | string | identify registry client using this SSL certificate file | todo |
-| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart upload | todo |
-| `--key-file` | string | identify registry client using this SSL key file | todo |
-| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
-| `--plain-http` |  | use insecure HTTP connections for the chart upload | todo |
-| `--username` | string | chart repository username where to locate the requested chart | todo |
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | done |
+| `--cert-file` | string | identify registry client using this SSL certificate file | done |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart upload | done |
+| `--key-file` | string | identify registry client using this SSL key file | done |
+| `--password` | string | chart repository password where to locate the requested chart | done (`Push::password`; written to a `0600` temporary registry config for the host of `remote`, never argv) |
+| `--plain-http` |  | use insecure HTTP connections for the chart upload | done |
+| `--username` | string | chart repository username where to locate the requested chart | done |
 
 ## `helm registry login`
 
@@ -486,19 +488,19 @@ Usage: `helm show all [CHART] [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
-| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
-| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | todo |
-| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
-| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
-| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | todo |
-| `--pass-credentials` |  | pass credentials to all domains | todo |
-| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
-| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
-| `--repo` | string | chart repository url where to locate the requested chart | todo |
-| `--username` | string | chart repository username where to locate the requested chart | todo |
-| `--verify` |  | verify the package before using it | todo |
-| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | todo |
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | done |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | done |
+| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | done |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | done |
+| `--key-file` | string | identify HTTPS client using this SSL key file | done |
+| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | done |
+| `--pass-credentials` |  | pass credentials to all domains | done |
+| `--password` | string | chart repository password where to locate the requested chart | done (`ChartPathOptions::password`; for `oci://` charts written to a `0600` temporary registry config, never argv; refused for other charts) |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | done |
+| `--repo` | string | chart repository url where to locate the requested chart | done |
+| `--username` | string | chart repository username where to locate the requested chart | done |
+| `--verify` |  | verify the package before using it | done |
+| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | done |
 
 ## `helm show chart`
 
@@ -506,19 +508,19 @@ Usage: `helm show chart [CHART] [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
-| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
-| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | todo |
-| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
-| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
-| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | todo |
-| `--pass-credentials` |  | pass credentials to all domains | todo |
-| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
-| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
-| `--repo` | string | chart repository url where to locate the requested chart | todo |
-| `--username` | string | chart repository username where to locate the requested chart | todo |
-| `--verify` |  | verify the package before using it | todo |
-| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | todo |
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | done |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | done |
+| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | done |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | done |
+| `--key-file` | string | identify HTTPS client using this SSL key file | done |
+| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | done |
+| `--pass-credentials` |  | pass credentials to all domains | done |
+| `--password` | string | chart repository password where to locate the requested chart | done (`ChartPathOptions::password`; for `oci://` charts written to a `0600` temporary registry config, never argv; refused for other charts) |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | done |
+| `--repo` | string | chart repository url where to locate the requested chart | done |
+| `--username` | string | chart repository username where to locate the requested chart | done |
+| `--verify` |  | verify the package before using it | done |
+| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | done |
 
 ## `helm show crds`
 
@@ -526,19 +528,19 @@ Usage: `helm show crds [CHART] [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
-| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
-| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | todo |
-| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
-| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
-| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | todo |
-| `--pass-credentials` |  | pass credentials to all domains | todo |
-| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
-| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
-| `--repo` | string | chart repository url where to locate the requested chart | todo |
-| `--username` | string | chart repository username where to locate the requested chart | todo |
-| `--verify` |  | verify the package before using it | todo |
-| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | todo |
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | done |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | done |
+| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | done |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | done |
+| `--key-file` | string | identify HTTPS client using this SSL key file | done |
+| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | done |
+| `--pass-credentials` |  | pass credentials to all domains | done |
+| `--password` | string | chart repository password where to locate the requested chart | done (`ChartPathOptions::password`; for `oci://` charts written to a `0600` temporary registry config, never argv; refused for other charts) |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | done |
+| `--repo` | string | chart repository url where to locate the requested chart | done |
+| `--username` | string | chart repository username where to locate the requested chart | done |
+| `--verify` |  | verify the package before using it | done |
+| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | done |
 
 ## `helm show readme`
 
@@ -546,19 +548,19 @@ Usage: `helm show readme [CHART] [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
-| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
-| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | todo |
-| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
-| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
-| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | todo |
-| `--pass-credentials` |  | pass credentials to all domains | todo |
-| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
-| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
-| `--repo` | string | chart repository url where to locate the requested chart | todo |
-| `--username` | string | chart repository username where to locate the requested chart | todo |
-| `--verify` |  | verify the package before using it | todo |
-| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | todo |
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | done |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | done |
+| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | done |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | done |
+| `--key-file` | string | identify HTTPS client using this SSL key file | done |
+| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | done |
+| `--pass-credentials` |  | pass credentials to all domains | done |
+| `--password` | string | chart repository password where to locate the requested chart | done (`ChartPathOptions::password`; for `oci://` charts written to a `0600` temporary registry config, never argv; refused for other charts) |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | done |
+| `--repo` | string | chart repository url where to locate the requested chart | done |
+| `--username` | string | chart repository username where to locate the requested chart | done |
+| `--verify` |  | verify the package before using it | done |
+| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | done |
 
 ## `helm show values`
 
@@ -566,20 +568,20 @@ Usage: `helm show values [CHART] [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | todo |
-| `--cert-file` | string | identify HTTPS client using this SSL certificate file | todo |
-| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | todo |
-| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | todo |
-| `--jsonpath` | string | supply a JSONPath expression to filter the output | todo |
-| `--key-file` | string | identify HTTPS client using this SSL key file | todo |
-| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | todo |
-| `--pass-credentials` |  | pass credentials to all domains | todo |
-| `--password` | string | chart repository password where to locate the requested chart | via stdin or a temp file, never argv |
-| `--plain-http` |  | use insecure HTTP connections for the chart download | todo |
-| `--repo` | string | chart repository url where to locate the requested chart | todo |
-| `--username` | string | chart repository username where to locate the requested chart | todo |
-| `--verify` |  | verify the package before using it | todo |
-| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | todo |
+| `--ca-file` | string | verify certificates of HTTPS-enabled servers using this CA bundle | done |
+| `--cert-file` | string | identify HTTPS client using this SSL certificate file | done |
+| `--devel` |  | use development versions, too. Equivalent to version '>0.0.0-0'. If --version is set, this is ignored | done |
+| `--insecure-skip-tls-verify` |  | skip tls certificate checks for the chart download | done |
+| `--jsonpath` | string | supply a JSONPath expression to filter the output | done |
+| `--key-file` | string | identify HTTPS client using this SSL key file | done |
+| `--keyring` | string | location of public keys used for verification (default "~/.gnupg/pubring.gpg") | done |
+| `--pass-credentials` |  | pass credentials to all domains | done |
+| `--password` | string | chart repository password where to locate the requested chart | done (`ChartPathOptions::password`; for `oci://` charts written to a `0600` temporary registry config, never argv; refused for other charts) |
+| `--plain-http` |  | use insecure HTTP connections for the chart download | done |
+| `--repo` | string | chart repository url where to locate the requested chart | done |
+| `--username` | string | chart repository username where to locate the requested chart | done |
+| `--verify` |  | verify the package before using it | done |
+| `--version` | string | specify a version constraint for the chart version to use. This constraint can be a specific tag (e.g. 1.1.1) or it may reference a valid range (e.g. ^2.0.0). If this is not specified, the latest version is used | done |
 
 ## `helm status`
 
@@ -734,7 +736,7 @@ Usage: `helm verify PATH [flags]`
 
 | Flag | Arg | Description | Status |
 |---|---|---|---|
-| `--keyring` | string | keyring containing public keys (default "~/.gnupg/pubring.gpg") | todo |
+| `--keyring` | string | keyring containing public keys (default "~/.gnupg/pubring.gpg") | done |
 
 ## `helm version`
 

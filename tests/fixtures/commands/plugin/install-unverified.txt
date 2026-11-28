@@ -1,0 +1,2 @@
+WARNING: Skipping plugin signature verification
+Installed plugin: hello

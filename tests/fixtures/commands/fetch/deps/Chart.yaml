@@ -1,0 +1,17 @@
+apiVersion: v2
+name: deps
+description: A chart whose dependencies are in every state
+version: 0.1.0
+dependencies:
+  - name: demo
+    version: 0.1.0
+    repository: file://../demo
+  - name: bare
+    version: 0.1.0
+    repository: file://../bare
+  - name: gone
+    version: 1.0.0
+    repository: https://charts.example.com/stable
+  - name: wrong
+    version: ">=2.0.0"
+    repository: file://../wrong

@@ -1,0 +1,7 @@
+NAME 	VERSION	REPOSITORY                       	STATUS       
+demo 	0.1.0  	file://../demo                   	ok           
+bare 	0.1.0  	file://../bare                   	unpacked     
+gone 	1.0.0  	https://charts.example.com/stable	missing      
+wrong	>=2.0.0	file://../wrong                  	wrong version
+
+WARNING: "deps/charts/extra" is not in Chart.yaml.

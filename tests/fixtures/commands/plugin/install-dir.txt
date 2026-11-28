@@ -1,0 +1,2 @@
+Installing plugin from local directory (development mode)
+Installed plugin: hello

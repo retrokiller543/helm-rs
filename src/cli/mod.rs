@@ -25,9 +25,14 @@
 //! # Ok(()) }
 //! ```
 
+#[cfg(test)]
+#[macro_use]
+mod chart_rows;
 mod chart_path;
 mod classify;
+mod dependency;
 mod env;
+mod fetch;
 mod invocation;
 mod plugin;
 mod registry;
@@ -35,6 +40,8 @@ mod release;
 mod render;
 mod repo;
 mod search;
+mod show;
+mod verification;
 mod version;
 
 #[cfg(test)]
@@ -57,7 +64,7 @@ use crate::command::Version;
 use crate::error::{Error, Result};
 use crate::options::GlobalOptions;
 
-pub(crate) use chart_path::chart_path;
+pub(crate) use chart_path::{chart_path, oci_host, oci_hosts, registry_auth};
 pub(crate) use invocation::{Invocation, flags, parse_json};
 
 /// A command the CLI backend can run: how to build its argv and how to read its stdout.

@@ -2,7 +2,9 @@ use std::path::PathBuf;
 
 use super::capture;
 use crate::cli::CliCommand;
-use crate::cli::testing::{FlagRow, build, build_error, check, check_flags};
+use crate::cli::testing::{
+    FlagRow, build, build_error, chart_with, check, check_flags, invocation, registry_auths,
+};
 use crate::command::{Package, Passphrase};
 use crate::error::Error;
 
@@ -107,6 +109,54 @@ fn package_passphrase_travels_on_stdin_never_in_argv() {
 
     assert_eq!(built.stdin.as_deref(), Some("s3cret"));
     assert!(built.args.iter().all(|arg| !arg.contains("s3cret")));
+}
+
+#[test]
+fn package_password_goes_to_one_registry_config_for_the_oci_hosts_of_every_chart() {
+    let one = chart_with("  - {name: a, version: 1.0.0, repository: 'oci://one.example:5000/c'}\n");
+    let two = chart_with(
+        "  - {name: b, version: 1.0.0, repository: 'oci://two.example/c'}\n  \
+         - {name: d, version: 1.0.0, repository: 'https://plain.example'}\n",
+    );
+    let command = Package {
+        charts: vec![one.path().to_owned(), two.path().to_owned()],
+        username: Some("alice".into()),
+        password: Some("s3cret".into()),
+        ..Package::new("x")
+    };
+    let inv = invocation(&command);
+    let args = build(&command).args;
+    let (auths, mode) = registry_auths(&inv);
+
+    assert_eq!(
+        auths,
+        [
+            ("one.example:5000".to_owned(), "YWxpY2U6czNjcmV0".to_owned()),
+            ("two.example".to_owned(), "YWxpY2U6czNjcmV0".to_owned()),
+        ]
+    );
+    assert_eq!(mode, 0o600);
+    assert_eq!(args.iter().filter(|a| *a == "--registry-config").count(), 1);
+    assert!(args.iter().all(|arg| !arg.contains("s3cret")));
+    assert!(!args.contains(&"--username".to_owned()));
+    assert!(!args.contains(&"--password".to_owned()));
+}
+
+#[test]
+fn package_password_needs_a_username_and_an_oci_dependency() {
+    let plain = chart_with("  - {name: d, version: 1.0.0, repository: 'https://plain.example'}\n");
+    let oci = chart_with("  - {name: a, version: 1.0.0, repository: 'oci://one.example/c'}\n");
+
+    for (dir, username) in [(&plain, Some("alice")), (&oci, None)] {
+        let error = build_error(&Package {
+            username: username.map(Into::into),
+            password: Some("s3cret".into()),
+            ..Package::new(dir.path())
+        });
+
+        assert!(matches!(error, Error::InvalidCommand(_)), "{error:?}");
+        assert!(!error.to_string().contains("s3cret"));
+    }
 }
 
 #[test]

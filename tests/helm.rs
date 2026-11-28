@@ -3,8 +3,10 @@
 mod helm {
     mod chart;
     mod cli;
+    mod fetch;
     mod home;
     mod manifest;
+    mod oci;
     mod plugin;
     mod registry;
     mod release;

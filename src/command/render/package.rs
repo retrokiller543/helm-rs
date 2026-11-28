@@ -2,13 +2,15 @@ use std::path::PathBuf;
 
 use crate::backend::Command;
 use crate::command::Passphrase;
+use crate::options::Secret;
 
 /// `helm package` (`pkg/cmd/package.go`, `pkg/action/package.go`): packages chart directories
 /// into `NAME-VERSION.tgz` archives and returns the path of each, in order.
 ///
-/// Helm's `--password` has no argv-free route for a chart repository (see
-/// [`ChartPathOptions`](crate::command::ChartPathOptions)); packaging with a protected
-/// dependency repository works through a repository config entry or `registry login`.
+/// Helm hands `--username` and `--password` only to its registry client, which downloads the
+/// `oci://` dependencies of `--dependency-update`. The password never reaches argv: the CLI backend
+/// writes it to a `0600` temporary registry config with an entry for every `oci://` host the
+/// charts declare, and refuses a password when the charts have no `oci://` dependency.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[allow(clippy::struct_excessive_bools, reason = "one field per Helm flag")]
 pub struct Package {
@@ -37,6 +39,8 @@ pub struct Package {
     /// Flag `--passphrase-file`: the passphrase of the signing key, from a file or, as a secret,
     /// through Helm's stdin (`--passphrase-file -`). Without one Helm prompts on the terminal.
     pub passphrase: Option<Passphrase>,
+    /// Never a flag: the password for `username` at the `oci://` dependency registries.
+    pub password: Option<Secret>,
     /// Flag `--plain-http`: use HTTP for dependency downloads.
     pub plain_http: bool,
     /// Flag `--sign`: sign each archive with a PGP key and write a `.prov` file next to it.
@@ -63,6 +67,7 @@ impl Package {
             key_file: None,
             keyring: None,
             passphrase: None,
+            password: None,
             plain_http: false,
             sign: false,
             username: None,

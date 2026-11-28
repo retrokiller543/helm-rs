@@ -190,6 +190,56 @@ fn the_plugin_table_tolerates_empty_cells_and_rejects_other_shapes() {
     assert!(parse_plugins(&format!("{header}a\tb\n")).is_err());
 }
 
+fn install_capture(name: &str) -> String {
+    let path = format!(
+        "{}/tests/fixtures/commands/plugin/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    );
+
+    std::fs::read_to_string(path).expect("capture")
+}
+
+#[test]
+fn the_install_output_is_parsed_from_real_captures() {
+    let install = PluginInstall::new("./p");
+    let signed = install
+        .parse(install_capture("install-signed.txt"))
+        .expect("signed");
+    let verification = signed.verification.expect("verification");
+
+    assert_eq!(signed.name, "hello");
+    assert_eq!(
+        verification.signed_by,
+        ["helm-rs test plain <plain@example.invalid>"]
+    );
+    assert_eq!(
+        verification.fingerprint,
+        "8AE6B7E9A038BB3BC854770CEE9433C39DCCC623"
+    );
+    assert_eq!(
+        verification.hash,
+        "sha256:c703d420f6c81af94bb767f17b9c666d16c4ec4e3d8698428b20ad61657cd931"
+    );
+
+    for file in ["install-dir.txt", "install-unverified.txt"] {
+        let installed = install.parse(install_capture(file)).expect(file);
+
+        assert_eq!(installed.name, "hello", "{file}");
+        assert_eq!(installed.verification, None, "{file}");
+    }
+
+    assert!(
+        install
+            .parse("Verifying plugin signature...\n".into())
+            .is_err()
+    );
+    assert!(
+        install
+            .parse("Using Key With Fingerprint: AB\nInstalled plugin: x\n".into())
+            .is_err()
+    );
+}
+
 #[test]
 fn the_verify_report_is_parsed_from_a_real_capture() {
     let stdout = "Signed by: helm-rs test plain <plain@example.invalid>\n\

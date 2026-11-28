@@ -1,0 +1,16 @@
+annotations:
+  example.com/note: a < b
+apiVersion: v2
+appVersion: 1.2.3
+description: A chart that has every part helm show prints
+home: https://example.com/demo
+keywords:
+- demo
+- show
+maintainers:
+- email: jane@example.com
+  name: Jane
+name: demo
+type: application
+version: 0.1.0
+
