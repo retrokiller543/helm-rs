@@ -1,128 +1,119 @@
-//! Tests of the event parser: the event stream of documents, with comments and anchors attached
-//! the way `yaml.v3` attaches them. The node-level differential check against the Go library
-//! comes with the tree builder.
+//! Differential check against `yaml.v3` dumps captured with the real Go library.
 
-use super::events;
+use serde_json::Value;
 
-/// Inputs with the events they produce, as `Type line:column` plus the properties they carry.
-const STREAMS: [(&str, &[&str]); 7] = [
+use super::dump;
+
+#[test]
+fn corpus_matches_go() {
+    let dir =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/schema-gen/yaml");
+    let mut checked = 0;
+
+    for entry in std::fs::read_dir(&dir).expect("corpus dir") {
+        let path = entry.expect("entry").path();
+
+        if path.extension().is_none_or(|e| e != "yaml") {
+            continue;
+        }
+
+        let input = std::fs::read(&path).expect("input");
+
+        if path.file_name().is_some_and(|name| name == "crlf.yaml") {
+            assert!(
+                input.windows(2).any(|pair| pair == b"\r\n"),
+                "crlf.yaml lost its CRLF"
+            );
+        }
+
+        let expected =
+            std::fs::read_to_string(format!("{}.go.json", path.display())).expect("go dump");
+        let expected: Value = serde_json::from_str(&expected).expect("json");
+        let actual = dump(&String::from_utf8_lossy(&input));
+
+        assert_eq!(actual, expected, "{}", path.display());
+        checked += 1;
+    }
+
+    assert!(checked >= 25, "the corpus is missing");
+}
+
+/// Scalars with the Go value `yaml.v3` decodes them into (`yaml.Unmarshal` into `interface{}`,
+/// printed as `%T` and JSON) and the Rust rendering of the same value.
+const RESOLVED: [(&str, &str, &str); 27] = [
+    ("", "a", "Str(\"a\")"),
+    ("", "~", "Null"),
+    ("", "True", "Bool(true)"),
+    ("", "yes", "Str(\"yes\")"),
+    ("", "0x1F", "Int(31)"),
+    ("", "0o17", "Int(15)"),
+    ("", "017", "Int(15)"),
+    ("", "0b101", "Int(5)"),
+    ("", "1_000", "Int(1000)"),
+    ("", "-12", "Int(-12)"),
+    ("", "1e3", "Float(1000.0)"),
+    ("", ".5", "Float(0.5)"),
+    ("", ".inf", "Float(inf)"),
+    ("", "-.inf", "Float(-inf)"),
+    ("", "12345678901234567890", "Uint(12345678901234567890)"),
+    ("", "18446744073709551616", "Float(1.8446744073709552e19)"),
+    ("", "2001-12-14", "2001-12-14T00:00:00Z"),
     (
-        "a: 1\n",
-        &[
-            "StreamStart 1:1",
-            "DocumentStart 1:1",
-            "MappingStart 1:1",
-            "Scalar 1:1 value=\"a\"",
-            "Scalar 1:4 value=\"1\"",
-            "MappingEnd 2:1",
-            "DocumentEnd 2:1",
-            "StreamEnd 2:1",
-        ],
+        "",
+        "2001-12-14t21:59:43.10-05:00",
+        "2001-12-14T21:59:43.1-05:00",
+    ),
+    ("", "2001-12-14 21:59:43", "2001-12-14T21:59:43Z"),
+    (
+        "",
+        "2001-12-14T21:59:43.123456789Z",
+        "2001-12-14T21:59:43.123456789Z",
     ),
     (
-        "# head\nkey: value # line\n# foot\n",
-        &[
-            "StreamStart 1:1",
-            "DocumentStart 2:1",
-            "MappingStart 2:1",
-            "Scalar 2:1 value=\"key\" head=\"# head\"",
-            "Scalar 2:6 value=\"value\" line=\"# line\" foot=\"# foot\"",
-            "MappingEnd 3:2",
-            "DocumentEnd 4:1",
-            "StreamEnd 4:1",
-        ],
+        "",
+        "2001-12-14 21:59:43.10 -5",
+        "Str(\"2001-12-14 21:59:43.10 -5\")",
     ),
+    ("!!str", "12", "Str(\"12\")"),
+    ("!!int", "0x10", "Int(16)"),
+    ("!!float", "1", "Float(1.0)"),
+    ("!!timestamp", "2001-12-14", "2001-12-14T00:00:00Z"),
+    ("!!str", "true", "Str(\"true\")"),
+    ("!!seq", "x", "Str(\"x\")"),
+];
+
+/// Explicit tags that do not fit their value, with the message `yaml.v3` fails with.
+const MISFITS: [(&str, &str, &str); 4] = [
+    ("!!int", "abc", "cannot decode !!str `abc` as a !!int"),
+    ("!!bool", "yes", "cannot decode !!str `yes` as a !!bool"),
+    ("!!null", "x", "cannot decode !!str `x` as a !!null"),
     (
-        "- &x one\n- !!str two\n- *x\n",
-        &[
-            "StreamStart 1:1",
-            "DocumentStart 1:1",
-            "SequenceStart 1:1",
-            "Scalar 1:3 anchor=\"x\" value=\"one\"",
-            "Scalar 2:3 tag=\"tag:yaml.org,2002:str\" value=\"two\"",
-            "Alias 3:3 anchor=\"x\"",
-            "SequenceEnd 4:1",
-            "DocumentEnd 4:1",
-            "StreamEnd 4:1",
-        ],
-    ),
-    (
-        "{a: [1, 2], b: c}\n",
-        &[
-            "StreamStart 1:1",
-            "DocumentStart 1:1",
-            "MappingStart 1:1",
-            "Scalar 1:2 value=\"a\"",
-            "SequenceStart 1:5",
-            "Scalar 1:6 value=\"1\"",
-            "Scalar 1:9 value=\"2\"",
-            "SequenceEnd 1:10",
-            "Scalar 1:13 value=\"b\"",
-            "Scalar 1:16 value=\"c\"",
-            "MappingEnd 1:17",
-            "DocumentEnd 2:1",
-            "StreamEnd 2:1",
-        ],
-    ),
-    (
-        "k: |\n  text\n",
-        &[
-            "StreamStart 1:1",
-            "DocumentStart 1:1",
-            "MappingStart 1:1",
-            "Scalar 1:1 value=\"k\"",
-            "Scalar 1:4 value=\"text\\n\"",
-            "MappingEnd 3:1",
-            "DocumentEnd 3:1",
-            "StreamEnd 3:1",
-        ],
-    ),
-    ("", &["StreamStart 1:1", "StreamEnd 2:1"]),
-    (
-        "---\n---\nb\n",
-        &[
-            "StreamStart 1:1",
-            "DocumentStart 1:1",
-            "Scalar 2:1",
-            "DocumentEnd 2:1",
-            "DocumentStart 2:1",
-            "Scalar 3:1 value=\"b\"",
-            "DocumentEnd 4:1",
-            "StreamEnd 4:1",
-        ],
+        "!!timestamp",
+        "nope",
+        "cannot decode !!str `nope` as a !!timestamp",
     ),
 ];
 
 #[test]
-fn documents_become_the_events_yaml_v3_emits() {
-    for (input, expected) in STREAMS {
-        assert_eq!(events(input).expect("parses"), expected, "{input:?}");
+fn scalars_resolve_to_the_values_go_decodes() {
+    for (tag, input, expected) in RESOLVED {
+        let (_, value) = super::resolve::resolve(tag, input).expect("resolves");
+        let shown = match value {
+            super::resolve::Resolved::Timestamp(stamp) => stamp.to_string(),
+            other => format!("{other:?}"),
+        };
+
+        assert_eq!(shown, expected, "{tag} {input}");
     }
 }
 
-/// Inputs the parser rejects, with the message the real `yaml.v3` gives (recorded from Go).
-const FAILURES: [(&str, &str); 3] = [
-    (
-        "key: [1, 2\nother: b\n",
-        "yaml: line 1: did not find expected ',' or ']'",
-    ),
-    (
-        "a: 1\n b: 2\n",
-        "yaml: line 2: mapping values are not allowed in this context",
-    ),
-    (
-        "a:\n\tb: 1\n",
-        "yaml: line 2: found character that cannot start any token",
-    ),
-];
-
 #[test]
-fn malformed_documents_fail_with_yaml_v3_messages() {
-    for (input, expected) in FAILURES {
+fn explicit_tags_that_do_not_fit_fail_like_go() {
+    for (tag, input, expected) in MISFITS {
         assert_eq!(
-            events(input).expect_err("fails").to_string(),
+            super::resolve::resolve(tag, input).expect_err("fails"),
             expected,
-            "{input:?}"
+            "{tag} {input}"
         );
     }
 }

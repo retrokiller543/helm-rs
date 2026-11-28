@@ -1,0 +1,11 @@
+a: |
+  one
+  two
+b: >-
+  x
+  y
+
+c: |+
+  keep
+
+d: x
