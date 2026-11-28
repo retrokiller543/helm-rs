@@ -19,7 +19,9 @@ mod coalesce;
 pub mod generate;
 mod resolver;
 
-pub use generate::{Annotation, GenerateError, GenerateOptions, SkipField, annotations, generate};
+pub use generate::{
+    Annotation, GenerateError, GenerateOptions, SkipField, annotations, generate, generate_chart,
+};
 
 use std::fmt;
 

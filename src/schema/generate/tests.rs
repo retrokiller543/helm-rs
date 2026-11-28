@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use super::{GenerateError, GenerateOptions, SkipField, annotations, generate};
+use super::{GenerateError, GenerateOptions, SkipField, annotations, generate, generate_chart};
 use crate::chart::Chart;
 
 fn fixtures() -> PathBuf {
@@ -39,8 +39,21 @@ fn options_of(args: &str) -> GenerateOptions {
             "--helm-docs-compatibility-mode" => options.helm_docs_compatibility_mode = true,
             "--dont-strip-helm-docs-prefix" => options.dont_strip_helm_docs_prefix = true,
             "--dont-add-global" => options.dont_add_global = true,
+            "--no-dependencies" => options.no_dependencies = true,
+            "--skip-dependencies-schema-validation" => {
+                options.skip_dependencies_schema_validation = true;
+            }
+            "--keep-existing-dep-schemas" => options.keep_existing_dep_schemas = true,
             "--skip-auto-generation" => {
                 options.skip_auto_generation = skip_fields(words.next().expect("value"));
+            }
+            "--dependencies-filter" => {
+                options.dependencies_filter = words
+                    .next()
+                    .expect("value")
+                    .split(',')
+                    .map(str::to_owned)
+                    .collect();
             }
             other => panic!("unknown flag {other}"),
         }
@@ -84,40 +97,37 @@ fn load(chart: &str) -> Chart {
     Chart::load(fixtures().join(chart)).expect("fixture chart loads")
 }
 
-/// The values and the options of a chart, with the chart's files for relative `$ref`s.
-fn inputs(chart: &Chart, options: &GenerateOptions) -> (String, GenerateOptions) {
-    let values = String::from_utf8_lossy(chart.values_raw.as_deref().expect("values")).into_owned();
-    let mut options = options.clone();
-
-    options.files = chart
-        .files
-        .iter()
-        .map(|f| {
-            (
-                f.name.clone(),
-                String::from_utf8_lossy(&f.data).into_owned(),
-            )
-        })
-        .collect();
-
-    (values, options)
-}
-
 #[test]
 fn output_equals_helm_schema() {
     let cases = cases();
 
-    assert!(cases.len() >= 13, "the recorded cases are missing");
+    assert!(cases.len() >= 18, "the recorded cases are missing");
 
     for (chart, variant, options, expected) in cases {
-        let (values, options) = inputs(&load(&chart), &options);
-        let actual = generate(&values, &options).expect("generates");
+        let actual = generate_chart(&load(&chart), &options).expect("generates");
 
         assert_eq!(actual, expected, "{chart}.{variant}");
         assert_eq!(
             serde_json::to_string_pretty(&actual).expect("serialises"),
             serde_json::to_string_pretty(&expected).expect("serialises"),
             "{chart}.{variant}: key order"
+        );
+    }
+}
+
+#[test]
+fn single_file_generation_matches_for_charts_without_dependencies() {
+    for (chart, variant, options, expected) in cases() {
+        if fixtures().join(&chart).join("charts").exists() || chart == "refs" {
+            continue;
+        }
+
+        let text = fs::read_to_string(fixtures().join(&chart).join("values.yaml")).expect("values");
+
+        assert_eq!(
+            generate(&text, &options).expect("generates"),
+            expected,
+            "{chart}.{variant}"
         );
     }
 }
@@ -132,8 +142,7 @@ fn generated_schemas_validate_the_chart_values() {
         }
 
         let mut loaded = load(&chart);
-        let (values, options) = inputs(&loaded, &options);
-        let schema = generate(&values, &options).expect("generates");
+        let schema = generate_chart(&loaded, &options).expect("generates");
 
         loaded.schema_raw = Some(serde_json::to_vec(&schema).expect("serialises"));
 
@@ -205,4 +214,37 @@ fn annotations_are_exposed_per_values_path() {
     );
     assert_eq!(found[1].keywords["minimum"], 1);
     assert_eq!(found[1].description, "Docs.");
+}
+
+#[test]
+fn an_ambiguous_dependency_is_an_error() {
+    let mut chart = load("deps");
+    let twin = chart
+        .dependencies
+        .iter()
+        .find(|c| c.name() == "cache")
+        .expect("cache")
+        .clone();
+
+    chart.dependencies.push(twin);
+
+    let error = generate_chart(&chart, &GenerateOptions::default()).expect_err("fails");
+
+    assert!(
+        error
+            .to_string()
+            .starts_with("ambiguous dependency \"cache\""),
+        "{error}"
+    );
+}
+
+#[test]
+#[ignore = "needs helm-schema"]
+fn recorded_output_is_current() {
+    let status = std::process::Command::new(fixtures().join("regen.sh"))
+        .status()
+        .expect("runs regen.sh");
+
+    assert!(status.success());
+    output_equals_helm_schema();
 }

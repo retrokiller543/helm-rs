@@ -1,0 +1,9 @@
+# @schema.root
+# $comment: db root
+# @schema.root
+# Storage size.
+size: 10Gi
+user: ""
+replicas: 1
+primary:
+  port: 5432

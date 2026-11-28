@@ -1,0 +1,7 @@
+top: 1
+first:
+  feature:
+    enabled: true
+second:
+  feature:
+    enabled: false

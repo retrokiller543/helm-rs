@@ -30,6 +30,9 @@ pub enum GenerateError {
         /// The problem.
         message: String,
     },
+    /// A dependency of the chart cannot be bound or merged.
+    #[error("{0}")]
+    Dependency(String),
 }
 
 impl GenerateError {
