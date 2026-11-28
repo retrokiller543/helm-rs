@@ -144,6 +144,10 @@ fn identify(value: &Value, namespace: &str) -> ObjectId {
 /// a chart that renders the empty key must not diff against one that omits it. The removal is
 /// line based so the rest keeps its formatting; the parsed `value` only says which keys are
 /// empty.
+///
+/// Unlike the plugin, which matches every line of the document, only the lines of the top-level
+/// `metadata:` block are candidates (up to the next line without indentation), so a `labels:`
+/// line in a `data` block or anywhere else is never dropped.
 fn strip_empty_metadata_keys(text: &str, value: &Value) -> String {
     let empty = |key: &str| match value.pointer("/metadata")?.get(key)? {
         Value::Null => Some(()),
@@ -169,9 +173,20 @@ fn strip_empty_metadata_keys(text: &str, value: &Value) -> String {
         return text.to_owned();
     }
 
+    let end = lines[start + 1..]
+        .iter()
+        .position(|line| !line.trim().is_empty() && !line.starts_with([' ', '\t']))
+        .map_or(lines.len(), |offset| start + 1 + offset);
+
     lines
-        .into_iter()
-        .filter(|line| !keys.iter().any(|key| is_empty_key_line(line, indent, key)))
+        .iter()
+        .enumerate()
+        .filter(|(position, line)| {
+            !(*position > start
+                && *position < end
+                && keys.iter().any(|key| is_empty_key_line(line, indent, key)))
+        })
+        .map(|(_, line)| *line)
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -217,6 +232,23 @@ fn strip_empty_metadata_values(value: &mut Value) {
     }
 }
 
+/// The items of a list wrapper (`v1/List`, `ConfigMapList`): a document whose kind ends in
+/// `List`, that has an `items` array and no `metadata.name`. The plugin expands every kind that
+/// ends in `List`, which makes a custom resource such as `TodoList` vanish; here anything else
+/// is an ordinary object.
+fn list_items<'a>(value: &'a Value, kind: &str) -> Option<&'a Vec<Value>> {
+    let named = value
+        .pointer("/metadata/name")
+        .and_then(Value::as_str)
+        .is_some_and(|name| !name.is_empty());
+
+    if !kind.ends_with("List") || named {
+        return None;
+    }
+
+    value.get("items")?.as_array()
+}
+
 /// Adds the object (or, for a `...List`, its items) to `index` (`parseContent`).
 fn add(
     index: &mut BTreeMap<String, Object>,
@@ -238,13 +270,8 @@ fn add(
         return Ok(());
     }
 
-    if kind.ends_with("List") {
-        for item in value
-            .get("items")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-        {
+    if let Some(items) = list_items(value, kind) {
+        for item in items {
             add(index, item, yaml(item)?, namespace, options)?;
         }
 

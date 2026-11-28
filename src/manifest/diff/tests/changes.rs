@@ -266,3 +266,68 @@ fn multi_document_edge_cases() {
         ),
     ]);
 }
+
+#[test]
+fn only_real_list_wrappers_expand() {
+    let wrapper = |api: &str, kind: &str, name: &str| {
+        format!(
+            "apiVersion: {api}\nkind: {kind}\n{name}items:\n  - apiVersion: v1\n    kind: ConfigMap\n    metadata:\n      name: inner"
+        )
+    };
+    let todo =
+        "apiVersion: example.com/v1\nkind: TodoList\nmetadata:\n  name: chores\nspec:\n  size: 1";
+    let named = wrapper("example.com/v1", "TodoList", "metadata:\n  name: chores\n");
+    let table = [
+        (
+            "custom list with spec",
+            todo.to_owned(),
+            "shop, chores, TodoList (example.com)",
+        ),
+        (
+            "named list with items",
+            named,
+            "shop, chores, TodoList (example.com)",
+        ),
+        (
+            "v1 List",
+            wrapper("v1", "List", ""),
+            "shop, inner, ConfigMap (v1)",
+        ),
+        (
+            "ConfigMapList",
+            wrapper("v1", "ConfigMapList", ""),
+            "shop, inner, ConfigMap (v1)",
+        ),
+    ];
+
+    for (name, document, key) in table {
+        assert_eq!(
+            summary(&diff(&[], &[&document], &DiffOptions::default())),
+            [(Added, key.to_owned())],
+            "{name}"
+        );
+    }
+
+    let nameless = "apiVersion: example.com/v1\nkind: TodoList\nspec:\n  size: 1";
+
+    assert_eq!(
+        summary(&diff(&[], &[nameless], &DiffOptions::default())),
+        [(Added, "shop, , TodoList (example.com)".to_owned())]
+    );
+}
+
+#[test]
+fn empty_metadata_keys_are_stripped_only_inside_metadata() {
+    let configmap = |script: &str| {
+        format!(
+            "apiVersion: v1\nkind: ConfigMap\nmetadata:\n    name: one\n    labels:\ndata:\n  script: |\n    run\n{script}"
+        )
+    };
+    let with = configmap("    labels:\n");
+    let without = configmap("");
+    let diff = diff(&[&without], &[&with], &DiffOptions::default());
+
+    assert_eq!(diff.changes.len(), 1);
+    assert!(diff.changes[0].text.contains("+     labels:"));
+    assert_eq!(field_summary(&diff.changes[0])[0].0, "data.script");
+}

@@ -9,7 +9,11 @@
 //! Differences from the plugin are deliberate and listed where they occur: the group of an
 //! object, not its API version, is part of its identity; the built-in cluster-scoped kinds get
 //! no namespace; field changes are produced for every changed object, not only in a separate
-//! output format; and a type change at a path is one replacement.
+//! output format; a type change at a path is one replacement; only the `metadata:` block loses
+//! its empty `labels:` and `annotations:` lines (the plugin strips matching lines anywhere in
+//! the document, `stripEmptyMetadataKeys`); and only a nameless `...List` document with an
+//! `items` array is expanded into its items (the plugin expands every kind ending in `List`, so
+//! a custom `TodoList` resource disappears, `parseContent`).
 
 mod fields;
 mod mask;
