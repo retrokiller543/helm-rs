@@ -6,10 +6,14 @@ name: Release
 #   cargo-semver-checks against the last published version (`semver_check`, release-plz.toml).
 #   Merging that PR publishes the version to crates.io, with the `v<version>` tag and GitHub
 #   release (`release-plz release` publishes whatever version is not on crates.io yet).
-# - A pre-release is cut by running this workflow by hand on master with a label (`rc` by
-#   default). It computes the same version the release PR would propose, `X.Y.Z`, and publishes
-#   `X.Y.Z-<label>.<n>` from a `pre-release/vX.Y.Z-<label>.<n>` branch. master never holds a
-#   pre-release version, so the release PR keeps proposing `X.Y.Z`.
+# - Work that should be tried before it is released collects on a `release/<name>` branch, named
+#   after what it brings (`release/chart-digest`), or after its version when that is decided
+#   (`release/1.0.0`, for a major release). The branch merges into master like any PR.
+# - A pre-release is cut by running this workflow by hand on such a branch with a label (`rc` by
+#   default). The version is the branch's own when its name is one, otherwise the one the release
+#   PR would propose for the branch (commits plus the semver check), `X.Y.Z`. It publishes
+#   `X.Y.Z-<label>.<n>` from a `pre-release/vX.Y.Z-<label>.<n>` branch made from the release
+#   branch, so neither the release branch nor master ever holds a pre-release version.
 #
 # Secrets:
 # - CARGO_REGISTRY_TOKEN: crates.io token.
@@ -23,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       pre:
-        description: "Pre-release label: publishes <next version>-<label>.<n>, e.g. 0.2.0-rc.1"
+        description: "Pre-release label: publishes <version>-<label>.<n>, e.g. 0.2.0-rc.1"
         required: true
         default: rc
         type: string
@@ -73,7 +77,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.RELEASE_PLZ_TOKEN }}
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 
-  # Publishes the next version as a pre-release, from its own branch.
+  # Publishes a release branch as a pre-release of its next version, from its own branch.
   pre-release:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -86,10 +90,10 @@ jobs:
     env:
       PRE: ${{ inputs.pre }}
     steps:
-      - name: Only from master
+      - name: Only from a release branch
         run: |
-          if [ "$GITHUB_REF" != refs/heads/master ]; then
-            echo "::error::run this workflow on master, not ${GITHUB_REF}"; exit 1
+          if [[ "$GITHUB_REF" != refs/heads/release/* ]]; then
+            echo "::error::run this workflow on a release/<name> branch, not ${GITHUB_REF}"; exit 1
           fi
       - uses: actions/checkout@v4
         with:
@@ -106,7 +110,8 @@ jobs:
       - name: Build the release helper
         run: go build -C .github/release -o "$RUNNER_TEMP/release" .
       # `update` makes the same choice as the release PR (commits plus the semver check) and writes
-      # that version's changelog section; `set-version` turns both into the pre-release.
+      # that version's changelog section; `set-version` turns both into the pre-release. A branch
+      # named after a version (release/1.0.0) uses that version instead.
       - name: Set the version
         id: version
         run: |
@@ -115,6 +120,13 @@ jobs:
           stable=$("$RUNNER_TEMP/release" version)
           if [ "$stable" = "$before" ]; then
             echo "::error::nothing to release since $before"; exit 1
+          fi
+          named=${GITHUB_REF_NAME#release/}
+          if [[ "$named" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            if [ "$named" != "$stable" ]; then
+              echo "::notice::semver suggests $stable; $GITHUB_REF_NAME sets $named"
+            fi
+            stable=$named
           fi
           version=$("$RUNNER_TEMP/release" next-pre "$stable" "$PRE" $(git tag -l "v$stable-$PRE.*"))
           release-plz set-version "$version"

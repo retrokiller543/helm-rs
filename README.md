@@ -80,10 +80,14 @@ release PR with the next version and changelog. The version follows the conventi
 as a patch. Merging the release PR publishes that version to crates.io and creates the
 `v<version>` tag and the GitHub release.
 
-- **Pre-release:** run the *Release* workflow from the Actions tab on `master` with a label (`rc` by
-  default). It publishes the version the release PR would propose as `<version>-rc.<n>`, such as
-  `0.2.0-rc.1`, from a `pre-release/v0.2.0-rc.1` branch, with a tag and a GitHub pre-release.
-  `master` never holds a pre-release version.
+- **Release branches:** work to try before it ships collects on a `release/<name>` branch, named
+  after what it brings (`release/chart-digest`), or after its version when that is decided
+  (`release/1.0.0`, for a major release). It merges into `master` like any PR.
+- **Pre-release:** run the *Release* workflow from the Actions tab on the release branch with a
+  label (`rc` by default). It publishes the branch as `<version>-rc.<n>`, such as `0.2.0-rc.1`,
+  from a `pre-release/v0.2.0-rc.1` branch, with a tag and a GitHub pre-release. The version is the
+  branch's own when its name is one, otherwise the one the release PR would propose for it.
+  Neither the release branch nor `master` ever holds a pre-release version.
 
 [`.github/workflows/release.yaml`](.github/workflows/release.yaml) lists the secrets the workflow
 needs.
