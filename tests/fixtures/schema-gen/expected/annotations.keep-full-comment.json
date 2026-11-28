@@ -1,0 +1,286 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "definitions": {
+    "probe": {
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    }
+  },
+  "description": "Root description",
+  "properties": {
+    "choice": {
+      "default": "a1",
+      "oneOf": [
+        {
+          "pattern": "^a",
+          "type": "string"
+        },
+        {
+          "pattern": "^b",
+          "type": "string"
+        }
+      ],
+      "required": [],
+      "title": "choice"
+    },
+    "count": {
+      "allOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "minimum": 1,
+          "required": []
+        }
+      ],
+      "default": "3",
+      "not": {
+        "const": 13,
+        "required": []
+      },
+      "required": [],
+      "title": "count"
+    },
+    "custom": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "default": 1,
+          "title": "a",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "a"
+      ],
+      "title": "custom",
+      "type": "object",
+      "x-kubernetes-preserve-unknown-fields": true,
+      "x-order": 3
+    },
+    "fixedList": {
+      "additionalItems": false,
+      "items": {
+        "type": "string"
+      },
+      "title": "fixedList",
+      "type": "array"
+    },
+    "fixedName": {
+      "const": "fixed",
+      "default": "fixed",
+      "required": [],
+      "title": "fixedName"
+    },
+    "global": {
+      "description": "Global values are values that can be accessed from any chart or subchart by exactly the same name.",
+      "required": [],
+      "title": "global",
+      "type": "object"
+    },
+    "labels": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "maxProperties": 4,
+      "minProperties": 1,
+      "properties": {
+        "app": {
+          "default": "web",
+          "title": "app",
+          "type": "string"
+        }
+      },
+      "propertyNames": {
+        "pattern": "^[a-z]+$",
+        "required": []
+      },
+      "required": [
+        "app"
+      ],
+      "title": "labels",
+      "type": "object"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "patternProperties": {
+        "^x-": {
+          "type": "string"
+        }
+      },
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "metadata",
+      "type": "object"
+    },
+    "nullable": {
+      "default": "null",
+      "required": [],
+      "title": "nullable",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "other": {
+      "default": 1,
+      "title": "other",
+      "type": "integer"
+    },
+    "pinned": {
+      "const": true,
+      "default": true,
+      "title": "pinned",
+      "type": "boolean"
+    },
+    "port": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "default": "80",
+      "required": [],
+      "title": "port"
+    },
+    "probe": {
+      "$ref": "#/definitions/probe",
+      "required": []
+    },
+    "pullPolicy": {
+      "$comment": "use pullPolicy2",
+      "default": "IfNotPresent",
+      "deprecated": true,
+      "enum": [
+        "Always",
+        "IfNotPresent",
+        "Never"
+      ],
+      "title": "pullPolicy",
+      "type": "string"
+    },
+    "ratio": {
+      "default": 0.5,
+      "exclusiveMaximum": 1.5,
+      "exclusiveMinimum": 0,
+      "title": "Ratio",
+      "type": "number"
+    },
+    "replicas": {
+      "default": 2,
+      "description": "Replicas.",
+      "maximum": 100,
+      "minimum": 0,
+      "multipleOf": 1,
+      "title": "replicas",
+      "type": "integer"
+    },
+    "repository": {
+      "default": "nginx",
+      "description": "Image repository.\nSecond line of the description.",
+      "examples": [
+        "nginx",
+        "registry.example.com/app"
+      ],
+      "format": "hostname",
+      "maxLength": 64,
+      "minLength": 3,
+      "pattern": "^[a-z/.-]+$",
+      "title": "repository",
+      "type": "string"
+    },
+    "service": {
+      "additionalProperties": false,
+      "dependencies": {
+        "host": [
+          "port"
+        ]
+      },
+      "else": {
+        "required": []
+      },
+      "if": {
+        "properties": {
+          "enabled": {
+            "const": true,
+            "required": []
+          }
+        },
+        "required": []
+      },
+      "properties": {
+        "enabled": {
+          "default": true,
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "host": {
+          "default": "example.com",
+          "title": "host",
+          "type": "string"
+        },
+        "port": {
+          "default": 80,
+          "title": "port",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "enabled",
+        "host",
+        "port"
+      ],
+      "then": {
+        "required": [
+          "host"
+        ]
+      },
+      "title": "service",
+      "type": "object"
+    },
+    "tags": {
+      "contains": {
+        "const": "a",
+        "required": []
+      },
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "title": "tags",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "token": {
+      "contentEncoding": "base64",
+      "contentMediaType": "text/plain",
+      "default": "",
+      "readOnly": true,
+      "title": "token",
+      "type": "string"
+    }
+  },
+  "required": [
+    "replicas",
+    "other"
+  ],
+  "title": "Annotated values",
+  "type": "object"
+}

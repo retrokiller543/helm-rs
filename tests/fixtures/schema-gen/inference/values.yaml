@@ -1,0 +1,61 @@
+# The name of the release.
+#
+# Only this paragraph is the description.
+name: demo
+empty:
+nothing: null
+enabled: true
+disabled: false
+count: 3
+negative: -7
+hex: 0x1F
+big: 12345678901
+ratio: 1.5
+exp: 1e3
+quoted: "42"
+single: 'text'
+date: 2024-01-02
+stamp: 2024-01-02T03:04:05Z
+multi: |
+  line one
+  line two
+folded: >-
+  folded text
+# Two line
+# description.
+image:
+  repository: nginx
+  tag: "1.25"
+  pullPolicy: IfNotPresent
+  nested:
+    deep:
+      deeper: [1, 2]
+emptyMap: {}
+emptyList: []
+ports:
+  - 80
+  - 443
+mixed:
+  - one
+  - 2
+  - 3.5
+  - true
+  - null
+containers:
+  - name: web
+    image: nginx
+    args: [--a, --b]
+  - name: sidecar
+    resources:
+      limits:
+        cpu: 100m
+base: &base
+  a: 1
+  b: two
+derived:
+  c: 3
+alias: *base
+global:
+  region: eu
+"key with spaces": 1
+unicode: "héllo"

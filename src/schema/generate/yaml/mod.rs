@@ -31,7 +31,7 @@ mod token;
 mod tree;
 
 pub(super) use node::{Doc, Kind, Node, Style};
-pub(super) use resolve::{Resolved, resolve};
+pub(super) use resolve::{Resolved, go_parse_float, resolve};
 pub(super) use timestamp::Timestamp;
 
 /// A position in the input, as `yaml.v3` marks it: character index, 0-based line and column.

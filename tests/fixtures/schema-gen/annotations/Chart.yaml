@@ -1,0 +1,4 @@
+apiVersion: v2
+name: annotations
+version: 0.1.0
+description: Every annotation keyword

@@ -1,8 +1,11 @@
-//! Reading annotation blocks out of comments: `GetSchemaFromComment` and
-//! `GetRootSchemaFromComment` of helm-schema's `pkg/schema/schema.go`, and the comment cleaners.
+//! Reading annotations out of comments: `GetSchemaFromComment` and `GetRootSchemaFromComment` of
+//! helm-schema's `pkg/schema/schema.go`, and the comment cleaners.
 
-use serde_json::Value;
 use std::collections::BTreeMap;
+use std::sync::LazyLock;
+
+use regex::Regex;
+use serde_json::Value;
 
 use super::decode::Decoder;
 use super::model::Schema;
@@ -11,6 +14,17 @@ use super::yaml;
 
 const SCHEMA_PREFIX: &str = "# @schema";
 const ROOT_PREFIX: &str = "# @schema.root";
+const WS: &str = r"[\t\n\f\r ]";
+
+static TAGS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(
+        r"(?ms)(\r\n|\r|\n)?{WS}*@[0-9A-Za-z_]+({WS}+--{WS})?[^\n\r]*"
+    ))
+    .expect("static regex")
+});
+static PREFIX: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(&format!(r"(?m)^--{WS}?")).expect("static regex"));
+
 /// `bufio.ScanLines` over a string.
 fn scan_lines(text: &str) -> Vec<&str> {
     let mut lines: Vec<&str> = text.split('\n').collect();
@@ -38,6 +52,13 @@ pub(super) fn remove_leading(comment: &str) -> &str {
         Some(i) => comment[i + 2..].trim_start_matches('\n'),
         None => comment,
     }
+}
+
+/// The `helmDocsTagsRemover` and `helmDocsPrefixRemover` replacements.
+pub(super) fn strip_helm_docs(description: &str) -> String {
+    let without_tags = TAGS.replace_all(description, "");
+
+    PREFIX.replace_all(&without_tags, "").into_owned()
 }
 
 /// Splits `comment` at `prefix` toggles; the lines inside blocks are decoded as one schema.
@@ -87,6 +108,26 @@ fn read_blocks(
     schema.has_data = !block.is_empty();
 
     Ok((schema, outside, block))
+}
+
+/// `GetSchemaFromComment`: the schema of the `# @schema` blocks and the remaining description.
+///
+/// # Errors
+/// Go's message: an unclosed block, or the YAML decode error of the block text.
+pub(super) fn schema_from_comment(comment: &str) -> Result<(Schema, String), String> {
+    let (schema, outside, _) = read_blocks(comment, SCHEMA_PREFIX, false)?;
+
+    Ok((schema, outside.join("\n")))
+}
+
+/// `GetRootSchemaFromComment`: the schema of the `# @schema.root` blocks and the remaining comment.
+///
+/// # Errors
+/// Go's message: an unclosed block, or the YAML decode error of the block text.
+pub(super) fn root_schema_from_comment(comment: &str) -> Result<(Schema, String), String> {
+    let (schema, outside, _) = read_blocks(comment, ROOT_PREFIX, true)?;
+
+    Ok((schema, outside.join("\n")))
 }
 
 /// The keywords of the blocks of a comment, with its description.

@@ -38,6 +38,7 @@ schema-remote-refs = ["jsonschema/resolve-http", "jsonschema/tls-ring"]
 [dependencies]
 base64 = "0.22"
 bon = "3"
+regex = "1"
 jsonschema = { version = "0.63", default-features = false }
 flate2 = "1"
 jiff = { version = "1.0.3", features = ["serde"] }
