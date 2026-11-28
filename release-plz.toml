@@ -1,0 +1,16 @@
+# Releases go through a PR whose branch starts with `release-plz-`. Merging one publishes the version
+# it sets (`release_always = false`), so ordinary merges to master never publish.
+#
+# There are two ways to open that PR (see .github/workflows/release.yaml):
+# - Stable: release-plz keeps a release PR open with the next version from the conventional commits.
+# - Manual: the "Prepare release" workflow sets an exact version, such as `0.1.0-rc.1` or a stable
+#   version that graduates a prerelease, and opens the PR.
+[workspace]
+release_always = false
+changelog_update = true
+git_tag_name = "v{{ version }}"
+git_release_enable = true
+# A version with a pre-release suffix becomes a GitHub pre-release, never "latest".
+git_release_type = "auto"
+# 0.0.x: every bump is breaking under Cargo's semver, so the check adds nothing yet.
+semver_check = false
