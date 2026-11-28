@@ -3,7 +3,7 @@ use std::os::unix::fs::PermissionsExt;
 use tempfile::TempDir;
 
 use super::*;
-use crate::cli::release::go_duration;
+
 use crate::options::GlobalOptions;
 
 #[test]
@@ -188,19 +188,5 @@ fn passwords_helm_only_takes_on_argv_are_refused() {
 
         assert!(matches!(error, Error::InvalidCommand(_)), "{error:?}");
         assert!(!error.to_string().contains("s3cret"));
-    }
-}
-
-#[test]
-fn go_durations_use_the_coarsest_exact_unit() {
-    let table = [
-        (Duration::from_secs(300), "300s"),
-        (Duration::ZERO, "0s"),
-        (Duration::from_millis(1500), "1500ms"),
-        (Duration::from_nanos(1500), "1500ns"),
-    ];
-
-    for (duration, text) in table {
-        assert_eq!(go_duration(duration), text);
     }
 }

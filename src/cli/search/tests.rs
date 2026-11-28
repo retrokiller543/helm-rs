@@ -11,11 +11,7 @@ const VERSIONS: &str =
 #[test]
 fn search_hub_maps_every_flag() {
     let table: Vec<Row<SearchHub>> = vec![
-        (
-            SearchHub::default(),
-            &["search", "hub", "--output", "json"],
-            None,
-        ),
+        (SearchHub::default(), &["search", "hub", "-o", "json"], None),
         (
             SearchHub {
                 keyword: Some("nginx".into()),
@@ -26,7 +22,7 @@ fn search_hub_maps_every_flag() {
                 "search",
                 "hub",
                 "nginx",
-                "--output",
+                "-o",
                 "json",
                 "--endpoint",
                 "https://hub.example.com",
@@ -44,7 +40,7 @@ fn search_repo_maps_every_flag() {
     let table: Vec<Row<SearchRepo>> = vec![
         (
             SearchRepo::default(),
-            &["search", "repo", "--output", "json"],
+            &["search", "repo", "-o", "json"],
             None,
         ),
         (
@@ -60,7 +56,7 @@ fn search_repo_maps_every_flag() {
                 "search",
                 "repo",
                 "web",
-                "--output",
+                "-o",
                 "json",
                 "--devel",
                 "--fail-on-no-result",

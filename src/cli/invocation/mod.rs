@@ -4,6 +4,7 @@ use std::io::{self, Write};
 use std::path::PathBuf;
 use std::time::Duration;
 
+use serde::de::DeserializeOwned;
 use tempfile::NamedTempFile;
 
 use crate::error::{Error, Result};
@@ -54,6 +55,14 @@ pub(crate) fn go_duration(duration: Duration) -> String {
     }
 }
 
+/// Parses the JSON stdout of `command` into `T`.
+pub(crate) fn parse_json<T: DeserializeOwned>(command: &'static str, stdout: &str) -> Result<T> {
+    serde_json::from_str(stdout).map_err(|e| Error::Parse {
+        command,
+        message: e.to_string(),
+    })
+}
+
 impl Invocation {
     /// Appends one argument.
     pub(crate) fn arg(&mut self, arg: impl Into<OsString>) {
@@ -89,6 +98,26 @@ impl Invocation {
             self.arg(flag);
             self.arg(value.as_ref());
         }
+    }
+
+    /// Appends `flag=value` when set. Flags whose value is optional (`--dry-run`, `--wait`) or
+    /// booleans that default to true need this form: Helm's flag parser would otherwise read the
+    /// next word as a positional argument.
+    pub(crate) fn equals(&mut self, flag: &str, value: Option<&str>) {
+        if let Some(value) = value {
+            self.arg(format!("{flag}={value}"));
+        }
+    }
+
+    /// Appends `--timeout` as a Go duration when set.
+    pub(crate) fn timeout(&mut self, timeout: Option<Duration>) {
+        self.option("--timeout", timeout.map(go_duration).as_ref());
+    }
+
+    /// Requests Helm's JSON output (`-o json`).
+    pub(crate) fn json_output(&mut self) {
+        self.arg("-o");
+        self.arg("json");
     }
 
     /// Sets an environment variable for the process.

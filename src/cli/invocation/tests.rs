@@ -1,10 +1,11 @@
 use std::ffi::OsString;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use serde_json::json;
 
-use super::Invocation;
+use super::{Invocation, go_duration};
 use crate::options::{Color, Driver, GlobalOptions};
 use crate::values::Values;
 
@@ -226,4 +227,18 @@ fn values_follow_helms_precedence_and_keep_secrets_out_of_argv() {
             & 0o777,
         0o600
     );
+}
+
+#[test]
+fn go_durations_use_the_coarsest_exact_unit() {
+    let table = [
+        (Duration::from_secs(300), "300s"),
+        (Duration::ZERO, "0s"),
+        (Duration::from_millis(1500), "1500ms"),
+        (Duration::from_nanos(1500), "1500ns"),
+    ];
+
+    for (duration, text) in table {
+        assert_eq!(go_duration(duration), text);
+    }
 }

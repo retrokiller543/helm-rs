@@ -1,4 +1,4 @@
-use super::{equals, force, timeout};
+use super::force;
 use crate::cli::invocation::flags;
 use crate::cli::{CliCommand, Invocation};
 use crate::command::{Cascade, DryRun, Rollback, ServerSide, Test, Uninstall, WaitStrategy};
@@ -19,19 +19,15 @@ impl CliCommand for Rollback {
             switch("--cleanup-on-fail", cleanup_on_fail);
             option("--description", description);
         }
-        equals(inv, "--dry-run", self.dry_run.map(DryRun::as_str));
+        inv.equals("--dry-run", self.dry_run.map(DryRun::as_str));
         force(inv, self.force);
         flags! { inv, self;
             number("--history-max", history_max);
             switch("--no-hooks", no_hooks);
         }
-        equals(
-            inv,
-            "--server-side",
-            self.server_side.map(ServerSide::as_str),
-        );
-        timeout(inv, self.timeout);
-        equals(inv, "--wait", self.wait.map(WaitStrategy::as_str));
+        inv.equals("--server-side", self.server_side.map(ServerSide::as_str));
+        inv.timeout(self.timeout);
+        inv.equals("--wait", self.wait.map(WaitStrategy::as_str));
         flags! { inv, self;
             switch("--wait-for-jobs", wait_for_jobs);
         }
@@ -54,7 +50,7 @@ impl CliCommand for Uninstall {
             inv.arg(release);
         }
 
-        equals(inv, "--cascade", self.cascade.map(Cascade::as_str));
+        inv.equals("--cascade", self.cascade.map(Cascade::as_str));
         flags! { inv, self;
             option("--description", description);
             switch("--dry-run", dry_run);
@@ -62,8 +58,8 @@ impl CliCommand for Uninstall {
             switch("--keep-history", keep_history);
             switch("--no-hooks", no_hooks);
         }
-        timeout(inv, self.timeout);
-        equals(inv, "--wait", self.wait.map(WaitStrategy::as_str));
+        inv.timeout(self.timeout);
+        inv.equals("--wait", self.wait.map(WaitStrategy::as_str));
 
         Ok(())
     }
@@ -83,7 +79,7 @@ impl CliCommand for Test {
             each("--filter", filter);
             switch("--logs", logs);
         }
-        timeout(inv, self.timeout);
+        inv.timeout(self.timeout);
 
         Ok(())
     }

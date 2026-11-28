@@ -1,19 +1,9 @@
-use serde::de::DeserializeOwned;
-
-use super::{CliCommand, Invocation, flags};
+use super::{CliCommand, Invocation, flags, parse_json};
 use crate::command::{HubChart, RepoChart, SearchHub, SearchRepo};
-use crate::error::{Error, Result};
+use crate::error::Result;
 
 #[cfg(test)]
 mod tests;
-
-/// Parses the JSON array of a search.
-fn parse_json<T: DeserializeOwned>(command: &'static str, stdout: &str) -> Result<Vec<T>> {
-    serde_json::from_str(stdout).map_err(|e| Error::Parse {
-        command,
-        message: e.to_string(),
-    })
-}
 
 impl CliCommand for SearchHub {
     fn build(&self, inv: &mut Invocation) -> Result<()> {
@@ -24,8 +14,7 @@ impl CliCommand for SearchHub {
             inv.arg(keyword);
         }
 
-        inv.arg("--output");
-        inv.arg("json");
+        inv.json_output();
 
         flags! { inv, self;
             option("--endpoint", endpoint);
@@ -49,8 +38,7 @@ impl CliCommand for SearchRepo {
             inv.arg(keyword);
         }
 
-        inv.arg("--output");
-        inv.arg("json");
+        inv.json_output();
 
         flags! { inv, self;
             switch("--devel", devel);

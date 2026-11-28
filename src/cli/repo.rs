@@ -1,6 +1,4 @@
-use crate::cli::invocation::go_duration;
-
-use super::{CliCommand, Invocation, flags};
+use super::{CliCommand, Invocation, flags, parse_json};
 use crate::command::{RepoAdd, RepoIndex, RepoList, RepoRemove, RepoUpdate, Repository};
 use crate::error::{Error, Result};
 
@@ -31,7 +29,7 @@ impl CliCommand for RepoAdd {
             switch("--insecure-skip-tls-verify", insecure_skip_tls_verify);
         }
 
-        inv.option("--timeout", self.timeout.map(go_duration).as_ref());
+        inv.timeout(self.timeout);
 
         if let Some(password) = &self.password {
             inv.arg("--password-stdin");
@@ -70,17 +68,13 @@ impl CliCommand for RepoList {
     fn build(&self, inv: &mut Invocation) -> Result<()> {
         inv.arg("repo");
         inv.arg("list");
-        inv.arg("--output");
-        inv.arg("json");
+        inv.json_output();
 
         Ok(())
     }
 
     fn parse(&self, stdout: String) -> Result<Vec<Repository>> {
-        serde_json::from_str(&stdout).map_err(|e| Error::Parse {
-            command: "helm repo list",
-            message: e.to_string(),
-        })
+        parse_json("helm repo list", &stdout)
     }
 }
 
@@ -116,7 +110,7 @@ impl CliCommand for RepoUpdate {
             inv.arg(name);
         }
 
-        inv.option("--timeout", self.timeout.map(go_duration).as_ref());
+        inv.timeout(self.timeout);
 
         Ok(())
     }

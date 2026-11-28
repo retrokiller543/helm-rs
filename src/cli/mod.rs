@@ -25,6 +25,7 @@
 //! # Ok(()) }
 //! ```
 
+mod chart_path;
 mod classify;
 mod env;
 mod invocation;
@@ -55,7 +56,8 @@ use crate::command::Version;
 use crate::error::{Error, Result};
 use crate::options::GlobalOptions;
 
-pub(crate) use invocation::{Invocation, flags};
+pub(crate) use chart_path::chart_path;
+pub(crate) use invocation::{Invocation, flags, parse_json};
 
 /// A command the CLI backend can run: how to build its argv and how to read its stdout.
 pub(crate) trait CliCommand: Command {

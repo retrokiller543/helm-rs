@@ -1,6 +1,7 @@
-use super::{chart_path, equals, force, json_output, labels, parse_json, timeout};
+use super::{force, labels};
 use crate::cli::invocation::flags;
 use crate::cli::{CliCommand, Invocation};
+use crate::cli::{chart_path, parse_json};
 use crate::command::{DryRun, Install, ReleaseName, ServerSide, Upgrade, ValuesMode, WaitStrategy};
 use crate::error::Result;
 use crate::release::Release;
@@ -16,7 +17,7 @@ macro_rules! shared_flags {
             switch("--devel", devel);
             switch("--disable-openapi-validation", disable_openapi_validation);
         }
-        equals($inv, "--dry-run", $o.dry_run.map(DryRun::as_str));
+        $inv.equals("--dry-run", $o.dry_run.map(DryRun::as_str));
         flags! { $inv, $o;
             switch("--enable-dns", enable_dns);
         }
@@ -36,8 +37,8 @@ macro_rules! shared_flags {
             switch("--skip-schema-validation", skip_schema_validation);
             switch("--take-ownership", take_ownership);
         }
-        timeout($inv, $o.timeout);
-        equals($inv, "--wait", $o.wait.map(WaitStrategy::as_str));
+        $inv.timeout($o.timeout);
+        $inv.equals("--wait", $o.wait.map(WaitStrategy::as_str));
         flags! { $inv, $o;
             switch("--wait-for-jobs", wait_for_jobs);
         }
@@ -68,12 +69,11 @@ impl CliCommand for Install {
         inv.values(&self.values)?;
         shared_flags!(inv, self);
         inv.switch("--replace", self.replace);
-        equals(
-            inv,
+        inv.equals(
             "--server-side",
             self.server_side.map(|on| if on { "true" } else { "false" }),
         );
-        json_output(inv);
+        inv.json_output();
 
         Ok(())
     }
@@ -106,12 +106,8 @@ impl CliCommand for Upgrade {
             Some(ValuesMode::ResetThenReuse) => inv.arg("--reset-then-reuse-values"),
             None => {}
         }
-        equals(
-            inv,
-            "--server-side",
-            self.server_side.map(ServerSide::as_str),
-        );
-        json_output(inv);
+        inv.equals("--server-side", self.server_side.map(ServerSide::as_str));
+        inv.json_output();
 
         Ok(())
     }

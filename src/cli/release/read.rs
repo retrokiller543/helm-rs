@@ -1,7 +1,7 @@
 use serde_json::Value;
 
-use super::{json_output, parse_json};
 use crate::cli::invocation::flags;
+use crate::cli::parse_json;
 use crate::cli::{CliCommand, Invocation};
 use crate::command::{
     GetAll, GetHooks, GetManifest, GetMetadata, GetNotes, GetValues, History, HistoryEntry, List,
@@ -22,7 +22,7 @@ macro_rules! revision_command {
                     number("--revision", revision);
                 }
                 if $json {
-                    json_output(inv);
+                    inv.json_output();
                 }
 
                 Ok(())
@@ -53,7 +53,7 @@ impl CliCommand for GetValues {
             switch("--all", all);
             number("--revision", revision);
         }
-        json_output(inv);
+        inv.json_output();
 
         Ok(())
     }
@@ -148,7 +148,7 @@ impl CliCommand for History {
             number("--max", max);
             switch("--show-rollback-revision", show_rollback_revision);
         }
-        json_output(inv);
+        inv.json_output();
 
         Ok(())
     }
@@ -176,7 +176,7 @@ impl CliCommand for List {
             switch("--uninstalled", uninstalled);
             switch("--uninstalling", uninstalling);
         }
-        json_output(inv);
+        inv.json_output();
 
         Ok(())
     }

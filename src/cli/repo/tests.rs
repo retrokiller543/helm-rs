@@ -1,7 +1,6 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use super::go_duration;
 use crate::cli::CliCommand;
 use crate::cli::testing::{Row, build, build_error, check};
 use crate::command::{RepoAdd, RepoIndex, RepoList, RepoRemove, RepoUpdate};
@@ -134,11 +133,7 @@ fn the_other_repo_commands_map_their_flags() {
             None,
         ),
     ]);
-    check(vec![(
-        RepoList,
-        &["repo", "list", "--output", "json"],
-        None,
-    )]);
+    check(vec![(RepoList, &["repo", "list", "-o", "json"], None)]);
     check(vec![(
         RepoRemove::new(["a", "b"]),
         &["repo", "remove", "a", "b"],
@@ -159,13 +154,6 @@ fn the_other_repo_commands_map_their_flags() {
         build_error(&RepoRemove::new(Vec::<String>::new())),
         Error::InvalidCommand(_)
     ));
-}
-
-#[test]
-fn go_durations_are_whole_seconds_or_milliseconds() {
-    assert_eq!(go_duration(Duration::from_secs(120)), "120s");
-    assert_eq!(go_duration(Duration::from_millis(250)), "250ms");
-    assert_eq!(go_duration(Duration::ZERO), "0s");
 }
 
 #[test]
