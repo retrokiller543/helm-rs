@@ -105,6 +105,11 @@ pub(super) fn remove_comments(text: &str) -> String {
             continue;
         }
 
+        if !buff.is_empty() {
+            result.push_str(&buff);
+            buff.clear();
+        }
+
         result.push_str(line);
         result.push('\n');
     }
@@ -116,3 +121,6 @@ pub(super) fn remove_comments(text: &str) -> String {
 
     result
 }
+
+#[cfg(test)]
+mod tests;
