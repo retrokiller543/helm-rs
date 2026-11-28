@@ -16,6 +16,31 @@ env:
   HELM_VERSION: v4.3.0
 
 jobs:
+  # master always holds the latest stable release (release.yaml): no pre-release version reaches it,
+  # and a release branch merges only once the Release workflow has set its stable version.
+  version:
+    if: github.event_name == 'pull_request' && github.base_ref == 'master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the version
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          version=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["version"])' Cargo.toml)
+          if [[ "$version" == *-* ]]; then
+            echo "::error::$version is a pre-release; master only holds stable versions"; exit 1
+          fi
+          if [[ "$HEAD_REF" == release/* ]]; then
+            wanted=${HEAD_REF#release/}
+            if [ "$version" != "$wanted" ]; then
+              echo "::error::the version is $version; run the Release workflow on $HEAD_REF with $wanted before merging"; exit 1
+            fi
+            if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
+              echo "::error::v$version is already released"; exit 1
+            fi
+          fi
+
   fmt:
     runs-on: ubuntu-latest
     steps:
