@@ -1,0 +1,232 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "probe": {
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    }
+  },
+  "description": "Root description",
+  "properties": {
+    "choice": {
+      "oneOf": [
+        {
+          "pattern": "^a",
+          "type": "string"
+        },
+        {
+          "pattern": "^b",
+          "type": "string"
+        }
+      ],
+      "required": []
+    },
+    "count": {
+      "allOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "minimum": 1,
+          "required": []
+        }
+      ],
+      "not": {
+        "const": 13,
+        "required": []
+      },
+      "required": []
+    },
+    "custom": {
+      "properties": {
+        "a": {
+          "required": []
+        }
+      },
+      "required": [],
+      "type": "object",
+      "x-kubernetes-preserve-unknown-fields": true,
+      "x-order": 3
+    },
+    "fixedList": {
+      "additionalItems": false,
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "fixedName": {
+      "const": "fixed",
+      "required": []
+    },
+    "global": {
+      "required": [],
+      "type": "object"
+    },
+    "labels": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "maxProperties": 4,
+      "minProperties": 1,
+      "properties": {
+        "app": {
+          "required": []
+        }
+      },
+      "propertyNames": {
+        "pattern": "^[a-z]+$",
+        "required": []
+      },
+      "required": [],
+      "type": "object"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "patternProperties": {
+        "^x-": {
+          "type": "string"
+        }
+      },
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "nullable": {
+      "required": [],
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "other": {
+      "required": []
+    },
+    "pinned": {
+      "const": true,
+      "type": "boolean"
+    },
+    "port": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "required": []
+    },
+    "probe": {
+      "$ref": "#/definitions/probe",
+      "required": []
+    },
+    "pullPolicy": {
+      "$comment": "use pullPolicy2",
+      "deprecated": true,
+      "enum": [
+        "Always",
+        "IfNotPresent",
+        "Never"
+      ],
+      "type": "string"
+    },
+    "ratio": {
+      "exclusiveMaximum": 1.5,
+      "exclusiveMinimum": 0,
+      "title": "Ratio",
+      "type": "number"
+    },
+    "replicas": {
+      "default": 2,
+      "maximum": 100,
+      "minimum": 0,
+      "multipleOf": 1,
+      "type": "integer"
+    },
+    "repository": {
+      "examples": [
+        "nginx",
+        "registry.example.com/app"
+      ],
+      "format": "hostname",
+      "maxLength": 64,
+      "minLength": 3,
+      "pattern": "^[a-z/.-]+$",
+      "type": "string"
+    },
+    "service": {
+      "dependencies": {
+        "host": [
+          "port"
+        ]
+      },
+      "else": {
+        "required": []
+      },
+      "if": {
+        "properties": {
+          "enabled": {
+            "const": true,
+            "required": []
+          }
+        },
+        "required": []
+      },
+      "properties": {
+        "enabled": {
+          "required": []
+        },
+        "host": {
+          "required": []
+        },
+        "port": {
+          "required": []
+        }
+      },
+      "required": [],
+      "then": {
+        "required": [
+          "host"
+        ]
+      },
+      "type": "object"
+    },
+    "tags": {
+      "contains": {
+        "const": "a",
+        "required": []
+      },
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "token": {
+      "contentEncoding": "base64",
+      "contentMediaType": "text/plain",
+      "readOnly": true,
+      "type": "string"
+    }
+  },
+  "required": [
+    "replicas"
+  ],
+  "title": "Annotated values",
+  "type": "object"
+}

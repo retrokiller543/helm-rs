@@ -1,4 +1,4 @@
-//! Errors of the annotation reader. Messages follow helm-schema's, so a failure reads the same
+//! Errors of the schema generator. Messages follow helm-schema's, so a failure reads the same
 //! as in the Go tool; [`GenerateError::Annotation`] also exposes the line it names.
 
 use super::yaml::YamlError;
@@ -21,6 +21,15 @@ pub enum GenerateError {
         /// The decoder's message.
         message: String,
     },
+    /// A decoded annotation is inconsistent, a `$ref` cannot be resolved, a type cannot be
+    /// inferred or a final schema is invalid.
+    #[error("{context}: {message}")]
+    Schema {
+        /// What was being processed, such as `error validating schema of key port`.
+        context: String,
+        /// The problem.
+        message: String,
+    },
 }
 
 impl GenerateError {
@@ -39,6 +48,10 @@ impl GenerateError {
             line,
             message,
         }
+    }
+
+    pub(super) fn schema(context: String, message: String) -> Self {
+        Self::Schema { context, message }
     }
 }
 

@@ -13,13 +13,13 @@
 //!   engine and full multi-chart coalescing, so it stays with Helm: pass a chart whose disabled
 //!   subcharts are already removed. Aliases are honoured through `Chart.yaml`.
 //! - `$ref`: see [`Error::RemoteRef`] and the `schema-remote-refs` feature.
-//! - [`annotations()`](fn@annotations) reads the `# @schema` annotations of a `values.yaml`, as helm-schema does.
+//! - [`generate()`](fn@generate) writes a `values.schema.json` from an annotated `values.yaml`, like helm-schema.
 
 mod coalesce;
 pub mod generate;
 mod resolver;
 
-pub use generate::{Annotation, GenerateError, annotations};
+pub use generate::{Annotation, GenerateError, GenerateOptions, SkipField, annotations, generate};
 
 use std::fmt;
 
