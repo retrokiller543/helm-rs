@@ -220,11 +220,7 @@ impl<'a> Walker<'a> {
             self.doc.nodes[first].head_comment = remaining;
         }
 
-        let pairs: Vec<(usize, usize)> = self.doc.nodes[id]
-            .content
-            .chunks(2)
-            .map(|p| (p[0], p[1]))
-            .collect();
+        let pairs = Decoder::new(&self.doc).pairs(id)?;
 
         for (key_id, value_id) in pairs {
             self.budget.tick()?;
@@ -429,8 +425,8 @@ impl<'a> Walker<'a> {
             })?);
         }
 
-        for pair in self.doc.nodes[value_id].content.chunks(2) {
-            let name = &self.doc.nodes[pair[0]].value;
+        for (key_id, _) in Decoder::new(&self.doc).pairs(value_id)? {
+            let name = &self.doc.nodes[key_id].value;
 
             if patterns.iter().any(|p| p.is_match(name)) {
                 continue;
