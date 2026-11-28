@@ -1,0 +1,11 @@
+{
+  "$defs": {
+    "quantity": { "type": ["string", "integer"], "minimum": 0 }
+  },
+  "type": "object",
+  "properties": {
+    "cpu": { "$ref": "#/$defs/quantity" },
+    "memory": { "$ref": "#/$defs/quantity" }
+  },
+  "x-source": "limits"
+}

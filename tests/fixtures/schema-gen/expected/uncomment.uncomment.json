@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "properties": {
+    "global": {
+      "description": "Global values are values that can be accessed from any chart or subchart by exactly the same name.",
+      "required": [],
+      "title": "global",
+      "type": "object"
+    },
+    "last": {
+      "default": 5,
+      "title": "last",
+      "type": "integer"
+    },
+    "optional": {
+      "default": "value",
+      "title": "optional",
+      "type": "string"
+    },
+    "plain": {
+      "default": "x",
+      "description": "prose that is not yaml",
+      "title": "plain",
+      "type": "string"
+    },
+    "settings": {
+      "additionalProperties": false,
+      "description": "Settings.",
+      "properties": {
+        "a": {
+          "default": 1,
+          "title": "a",
+          "type": "integer"
+        },
+        "b": {
+          "default": 2,
+          "title": "b",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "title": "settings",
+      "type": "object"
+    }
+  },
+  "required": [
+    "settings",
+    "optional",
+    "plain",
+    "last"
+  ],
+  "type": "object"
+}

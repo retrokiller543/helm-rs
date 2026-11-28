@@ -1,0 +1,97 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "definitions": {
+    "schemas/common.json/id": {
+      "pattern": "^[a-z]+$",
+      "type": "string"
+    },
+    "schemas/common.json/port": {
+      "maximum": 65535,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "schemas/limits.json/quantity": {
+      "minimum": 0,
+      "required": [],
+      "type": [
+        "string",
+        "integer"
+      ]
+    }
+  },
+  "properties": {
+    "global": {
+      "description": "Global values are values that can be accessed from any chart or subchart by exactly the same name.",
+      "required": [],
+      "title": "global",
+      "type": "object"
+    },
+    "name": {
+      "default": "demo",
+      "minLength": 2,
+      "title": "name",
+      "type": "string"
+    },
+    "port": {
+      "$ref": "#/definitions/schemas~1common.json~1port",
+      "required": []
+    },
+    "remote": {
+      "$ref": "https://example.com/schemas/remote.json",
+      "required": []
+    },
+    "resources": {
+      "additionalProperties": false,
+      "properties": {
+        "cpu": {
+          "$ref": "#/definitions/schemas~1limits.json~1quantity",
+          "required": []
+        },
+        "memory": {
+          "$ref": "#/definitions/schemas~1limits.json~1quantity",
+          "required": []
+        }
+      },
+      "required": [],
+      "title": "resources",
+      "type": "object",
+      "x-source": "limits"
+    },
+    "services": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^svc-": {
+          "properties": {
+            "cpu": {
+              "$ref": "#/definitions/schemas~1limits.json~1quantity",
+              "required": []
+            },
+            "memory": {
+              "$ref": "#/definitions/schemas~1limits.json~1quantity",
+              "required": []
+            }
+          },
+          "required": [],
+          "type": "object",
+          "x-source": "limits"
+        }
+      },
+      "properties": {
+        "other": {
+          "default": 1,
+          "title": "other",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "svc-a",
+        "other"
+      ],
+      "title": "services",
+      "type": "object"
+    }
+  },
+  "required": [],
+  "type": "object"
+}

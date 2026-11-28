@@ -1,0 +1,14 @@
+# Settings.
+settings:
+  a: 1
+  # b: 2
+  # c:
+  #   d: true
+
+# optional: value
+# other:
+#   nested: 1
+
+# prose that is not yaml
+plain: x
+# last: 5
