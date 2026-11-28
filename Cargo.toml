@@ -10,7 +10,7 @@ rust-version = "1.88"
 
 [package]
 name = "helm-rs"
-version = "0.1.0-rc.1"
+version = "0.1.0"
 description = "Typed Rust API for Helm 4: swappable backends, native chart, values and release reading"
 edition.workspace = true
 license.workspace = true
