@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1](https://github.com/retrokiller543/helm-rs/compare/v0.1.0...v0.1.1) - 2026-11-28
+
+### Added
+
+- *(chart)* add Chart::digest, a content digest stable across direct… ([#20](https://github.com/retrokiller543/helm-rs/pull/20))
+
+### Other
+
+- release through release-plz release PRs with semver checks; pre-releases by hand ([#21](https://github.com/retrokiller543/helm-rs/pull/21))
+- fold the pre-release changelog sections into the stable version's section; release helper in Go ([#18](https://github.com/retrokiller543/helm-rs/pull/18))
+
 ## [0.1.0] - 2026-11-28
 
 The first stable release. It is 0.1.0-rc.1 unchanged; this section summarises it.
