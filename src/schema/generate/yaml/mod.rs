@@ -11,12 +11,14 @@
 //! Upstream licences: `yaml.v3` is MIT and Apache-2.0 licensed (Copyright 2011-2019 Canonical
 //! Ltd, Copyright 2006-2010 Kirill Simonov for the libyaml parts).
 
+mod block;
 mod comments;
 mod fetch;
 mod keys;
 mod parser;
 mod plain;
 mod queue;
+mod quoted;
 mod scalars;
 mod scanner;
 mod token;
