@@ -16,8 +16,9 @@ env:
   HELM_VERSION: v4.3.0
 
 jobs:
-  # master always holds the latest stable release (release.yaml): no pre-release version reaches it,
-  # and a release branch merges only once the Release workflow has set its stable version.
+  # master always holds the latest stable release (release.yaml), so no pre-release version reaches
+  # it. A release branch keeps master's version until the Release workflow sets one; once it
+  # differs, it must be the branch's version and not yet released.
   version:
     if: github.event_name == 'pull_request' && github.base_ref == 'master'
     runs-on: ubuntu-latest
@@ -39,6 +40,12 @@ jobs:
           fi
           if [[ "$HEAD_REF" == release/* ]]; then
             wanted=${HEAD_REF#release/}
+            git fetch --quiet --depth=1 origin master
+            git show FETCH_HEAD:Cargo.toml > "$RUNNER_TEMP/master.toml"
+            if [ "$version" = "$("$RUNNER_TEMP/release" version "$RUNNER_TEMP/master.toml")" ]; then
+              echo "::notice::$HEAD_REF still has master's version $version; merging publishes nothing until the Release workflow sets $wanted"
+              exit 0
+            fi
             if [ "$version" != "$wanted" ]; then
               echo "::error::the version is $version; run the Release workflow on $HEAD_REF with $wanted before merging"; exit 1
             fi

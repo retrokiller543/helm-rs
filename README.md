@@ -5,7 +5,7 @@ A typed Rust API for [Helm](https://helm.sh) 4.
 helm-rs drives Helm and never reimplements its engine. Anything Helm defines by a file format or
 data is read natively in Rust:
 
-- charts (directories and archives), `.helmignore` and digests;
+- charts (directories and archives), `.helmignore`, archive digests and a content digest of a loaded chart;
 - values schemas, with validation;
 - release records, including reading them straight from the cluster;
 - rendered manifests and repository indexes;
