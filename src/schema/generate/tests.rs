@@ -149,7 +149,7 @@ fn errors_read_like_helm_schema() {
         checked += 1;
     }
 
-    assert!(checked >= 10, "the error cases are missing");
+    assert!(checked >= 15, "the error cases are missing");
 }
 
 #[test]

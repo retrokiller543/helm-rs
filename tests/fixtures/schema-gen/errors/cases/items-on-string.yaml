@@ -1,0 +1,6 @@
+# @schema
+# type: string
+# items:
+#   type: string
+# @schema
+key: a

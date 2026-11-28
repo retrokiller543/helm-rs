@@ -1,4 +1,5 @@
-//! Type helpers of the walker: the JSON types of a YAML tag and the casting of defaults.
+//! Type helpers of the walker: the JSON types of a YAML tag, casting of defaults and helm-docs
+//! type names.
 
 use serde_json::{Number, Value};
 
