@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2](https://github.com/retrokiller543/helm-rs/compare/v0.1.1...v0.1.2) - 2026-11-28
+
+### Fixed
+
+- *(cli)* parse install and upgrade JSON after the registry lines Helm prints for OCI charts ([#26](https://github.com/retrokiller543/helm-rs/pull/26))
+
+### Other
+
+- enable the Rust Claude Code plugins ([#24](https://github.com/retrokiller543/helm-rs/pull/24))
+
 ## [0.1.1](https://github.com/retrokiller543/helm-rs/compare/v0.1.0...v0.1.1) - 2026-11-28
 
 ### Added
