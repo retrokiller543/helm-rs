@@ -38,6 +38,62 @@ pub(super) enum Typed {
     Float(f64),
 }
 
+/// The alias expansion limit of `yaml.v3` (`d.decodeCount`, `d.aliasCount`, `d.aliasDepth`): a
+/// document whose nodes come almost all from expanding aliases is refused.
+#[derive(Debug, Default)]
+pub(super) struct AliasBudget {
+    decoded: usize,
+    aliased: usize,
+    depth: usize,
+}
+
+const RATIO_RANGE_LOW: usize = 400_000;
+const RATIO_RANGE_HIGH: usize = 4_000_000;
+
+/// `allowedAliasRatio`: 99% below 400,000 decodes, scaling down to 10% at 4,000,000.
+#[allow(clippy::cast_precision_loss)]
+fn allowed_alias_ratio(decoded: usize) -> f64 {
+    if decoded <= RATIO_RANGE_LOW {
+        0.99
+    } else if decoded >= RATIO_RANGE_HIGH {
+        0.10
+    } else {
+        0.99 - 0.89
+            * ((decoded - RATIO_RANGE_LOW) as f64 / (RATIO_RANGE_HIGH - RATIO_RANGE_LOW) as f64)
+    }
+}
+
+impl AliasBudget {
+    /// Counts one node visited, as `d.unmarshal` does, and fails on excessive aliasing.
+    #[allow(clippy::cast_precision_loss)]
+    pub(super) fn tick(&mut self) -> Hard<()> {
+        self.decoded += 1;
+
+        if self.depth > 0 {
+            self.aliased += 1;
+        }
+
+        if self.aliased > 100
+            && self.decoded > 1000
+            && self.aliased as f64 / self.decoded as f64 > allowed_alias_ratio(self.decoded)
+        {
+            return Err(YamlError::plain("document contains excessive aliasing"));
+        }
+
+        Ok(())
+    }
+
+    /// Starts counting the nodes below an alias as aliased.
+    pub(super) fn enter_alias(&mut self) {
+        self.depth += 1;
+    }
+
+    /// Ends the alias `enter_alias` started.
+    pub(super) fn leave_alias(&mut self) {
+        self.depth -= 1;
+    }
+}
+
 /// Collects decode problems while walking nodes.
 pub(super) struct Decoder<'a> {
     /// The document the node ids refer to.
@@ -45,6 +101,7 @@ pub(super) struct Decoder<'a> {
     /// The `line N: ...` problems found so far.
     pub(super) errors: Vec<String>,
     aliasing: Vec<usize>,
+    budget: AliasBudget,
 }
 
 /// The failure of a decode: a hard YAML error, or the collected type problems.
@@ -66,6 +123,7 @@ impl<'a> Decoder<'a> {
             doc,
             errors: Vec::new(),
             aliasing: Vec::new(),
+            budget: AliasBudget::default(),
         }
     }
 
@@ -110,6 +168,8 @@ impl<'a> Decoder<'a> {
     pub(super) fn enter(&mut self, id: usize) -> Hard<(usize, bool)> {
         let node = self.node(id);
 
+        self.budget.tick()?;
+
         if node.kind != Kind::Alias {
             return Ok((id, false));
         }
@@ -122,6 +182,8 @@ impl<'a> Decoder<'a> {
         }
 
         self.aliasing.push(id);
+        self.budget.enter_alias();
+        self.budget.tick()?;
 
         Ok((node.alias.unwrap_or(id), true))
     }
@@ -130,6 +192,7 @@ impl<'a> Decoder<'a> {
     pub(super) fn leave(&mut self, entered: bool) {
         if entered {
             self.aliasing.pop();
+            self.budget.leave_alias();
         }
     }
 
@@ -401,3 +464,6 @@ fn short_is_str(node: &Node) -> bool {
         && (node.tag == "!!str"
             || ((node.tag.is_empty() || node.tag == "!") && node.style.indicates_string()))
 }
+
+#[cfg(test)]
+mod tests;

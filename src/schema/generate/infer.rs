@@ -10,7 +10,7 @@ use serde_json::Value;
 use super::comments::{
     remove_leading, root_schema_from_comment, schema_from_comment, strip_helm_docs,
 };
-use super::decode::Decoder;
+use super::decode::{AliasBudget, Decoder};
 use super::error::{GenerateError, Result};
 use super::helm_docs::{helm_docs_types, parse_helm_docs};
 use super::model::Schema;
@@ -28,6 +28,7 @@ pub(super) struct Walker<'a> {
     options: &'a GenerateOptions,
     files: &'a BTreeMap<String, String>,
     active: Vec<usize>,
+    budget: AliasBudget,
 }
 
 impl<'a> Walker<'a> {
@@ -42,6 +43,7 @@ impl<'a> Walker<'a> {
             options,
             files,
             active: Vec::new(),
+            budget: AliasBudget::default(),
         }
     }
 
@@ -225,9 +227,21 @@ impl<'a> Walker<'a> {
             .collect();
 
         for (key_id, value_id) in pairs {
+            self.budget.tick()?;
+
+            let aliased = self.doc.nodes[value_id].kind == Kind::Alias;
             let value_id = self.resolve_alias(value_id)?;
             let key = self.doc.nodes[key_id].value.clone();
+
+            if aliased {
+                self.budget.enter_alias();
+            }
+
             let property = self.key_schema(key_id, value_id, &key, required)?;
+
+            if aliased {
+                self.budget.leave_alias();
+            }
 
             schema
                 .properties
@@ -439,40 +453,19 @@ impl<'a> Walker<'a> {
         self.active.push(value_id);
 
         for child in children {
-            let child = self.item_node(child)?;
+            let aliased = self.doc.nodes[child].kind == Kind::Alias;
 
-            if self.doc.nodes[child].kind == Kind::Sequence {
-                let mut inner = Schema::new("array");
+            self.budget.tick()?;
 
-                self.fill_items(&mut inner, child)?;
-                items.any_of.push(inner);
-
-                continue;
+            if aliased {
+                self.budget.enter_alias();
             }
 
-            if self.doc.nodes[child].kind == Kind::Scalar {
-                let types = type_from_tag(&self.doc.nodes[child].tag).map_err(|m| {
-                    GenerateError::schema("error inferring type for array item".to_owned(), m)
-                })?;
+            items.any_of.push(self.item_schema(child)?);
 
-                items.any_of.push(Schema::new(&types[0]));
-
-                continue;
+            if aliased {
+                self.budget.leave_alias();
             }
-
-            let mut required = Vec::new();
-            let mut item = self.node_schema(child, &mut required)?;
-
-            item.required.strings.extend(required);
-
-            if !self.skips(SkipField::AdditionalProperties)
-                && self.doc.nodes[child].kind == Kind::Mapping
-                && (!item.has_data || item.additional_properties.is_none())
-            {
-                item.additional_properties = Some(Value::Bool(false));
-            }
-
-            items.any_of.push(item);
         }
 
         self.active.pop();
@@ -481,6 +474,40 @@ impl<'a> Walker<'a> {
         schema.fix_required();
 
         Ok(())
+    }
+
+    fn item_schema(&mut self, child: usize) -> Result<Schema> {
+        let child = self.item_node(child)?;
+
+        if self.doc.nodes[child].kind == Kind::Sequence {
+            let mut inner = Schema::new("array");
+
+            self.fill_items(&mut inner, child)?;
+
+            return Ok(inner);
+        }
+
+        if self.doc.nodes[child].kind == Kind::Scalar {
+            let types = type_from_tag(&self.doc.nodes[child].tag).map_err(|m| {
+                GenerateError::schema("error inferring type for array item".to_owned(), m)
+            })?;
+
+            return Ok(Schema::new(&types[0]));
+        }
+
+        let mut required = Vec::new();
+        let mut item = self.node_schema(child, &mut required)?;
+
+        item.required.strings.extend(required);
+
+        if !self.skips(SkipField::AdditionalProperties)
+            && self.doc.nodes[child].kind == Kind::Mapping
+            && (!item.has_data || item.additional_properties.is_none())
+        {
+            item.additional_properties = Some(Value::Bool(false));
+        }
+
+        Ok(item)
     }
 
     /// An array item: an alias to a scalar or a sequence is followed, so the item gets the schema
