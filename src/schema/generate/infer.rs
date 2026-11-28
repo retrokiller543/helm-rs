@@ -14,7 +14,7 @@ use super::decode::Decoder;
 use super::error::{GenerateError, Result};
 use super::model::Schema;
 use super::types::{cast_by_type, type_from_tag};
-use super::yaml::{Doc, Kind};
+use super::yaml::{Doc, Kind, YamlError};
 use super::{GenerateOptions, SkipField};
 
 const DRAFT_07: &str = "http://json-schema.org/draft-07/schema#";
@@ -24,12 +24,17 @@ const GLOBAL_DESCRIPTION: &str = "Global values are values that can be accessed 
 pub(super) struct Walker<'a> {
     doc: Doc,
     options: &'a GenerateOptions,
+    active: Vec<usize>,
 }
 
 impl<'a> Walker<'a> {
     /// A walker over `doc`.
     pub(super) fn new(doc: Doc, options: &'a GenerateOptions) -> Self {
-        Self { doc, options }
+        Self {
+            doc,
+            options,
+            active: Vec::new(),
+        }
     }
 
     fn skips(&self, field: SkipField) -> bool {
@@ -172,6 +177,8 @@ impl<'a> Walker<'a> {
             return Ok(schema);
         }
 
+        self.active.push(id);
+
         let first = self.doc.nodes[id].content[0];
         let (root, remaining) = root_schema_from_comment(&self.doc.nodes[first].head_comment)
             .map_err(|m| {
@@ -190,10 +197,7 @@ impl<'a> Walker<'a> {
             .collect();
 
         for (key_id, value_id) in pairs {
-            let value_id = match self.doc.nodes[value_id].kind {
-                Kind::Alias => self.doc.nodes[value_id].alias.unwrap_or(value_id),
-                _ => value_id,
-            };
+            let value_id = self.resolve_alias(value_id)?;
             let key = self.doc.nodes[key_id].value.clone();
             let property = self.key_schema(key_id, value_id, &key, required)?;
 
@@ -203,7 +207,31 @@ impl<'a> Walker<'a> {
                 .insert(key, property);
         }
 
+        self.active.pop();
+
         Ok(schema)
+    }
+
+    /// The node an alias points to. Helm-schema overflows its stack when an alias reaches a node
+    /// that is still being walked; here that is an error.
+    fn resolve_alias(&self, id: usize) -> Result<usize> {
+        let node = &self.doc.nodes[id];
+
+        if node.kind != Kind::Alias {
+            return Ok(id);
+        }
+
+        let target = node.alias.unwrap_or(id);
+
+        if self.active.contains(&target) {
+            return Err(YamlError::plain(&format!(
+                "anchor '{}' value contains itself",
+                node.value
+            ))
+            .into());
+        }
+
+        Ok(target)
     }
 
     fn key_schema(
@@ -343,7 +371,20 @@ impl<'a> Walker<'a> {
         let mut items = Schema::default();
         let children = self.doc.nodes[value_id].content.clone();
 
+        self.active.push(value_id);
+
         for child in children {
+            let child = self.item_node(child)?;
+
+            if self.doc.nodes[child].kind == Kind::Sequence {
+                let mut inner = Schema::new("array");
+
+                self.fill_items(&mut inner, child)?;
+                items.any_of.push(inner);
+
+                continue;
+            }
+
             if self.doc.nodes[child].kind == Kind::Scalar {
                 let types = type_from_tag(&self.doc.nodes[child].tag).map_err(|m| {
                     GenerateError::schema("error inferring type for array item".to_owned(), m)
@@ -369,9 +410,27 @@ impl<'a> Walker<'a> {
             items.any_of.push(item);
         }
 
+        self.active.pop();
+
         schema.items = Some(Box::new(items));
         schema.fix_required();
 
         Ok(())
     }
+
+    /// An array item: an alias to a scalar or a sequence is followed, so the item gets the schema
+    /// of its value (helm-schema gives such an alias the schema of an object, which rejects it);
+    /// an alias to a mapping stays an alias, as in helm-schema.
+    fn item_node(&self, id: usize) -> Result<usize> {
+        let target = self.resolve_alias(id)?;
+
+        if target != id && self.doc.nodes[target].kind == Kind::Mapping {
+            return Ok(id);
+        }
+
+        Ok(target)
+    }
 }
+
+#[cfg(test)]
+mod tests;
