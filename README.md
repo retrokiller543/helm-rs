@@ -74,14 +74,16 @@ Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
 
 ## Releasing
 
-Every release is a PR from a `release-plz-*` branch. Merging it publishes that version to crates.io
-and creates the `v<version>` tag and GitHub release. A version with a pre-release suffix becomes a
-GitHub pre-release.
+`master` always holds the latest stable release. Each release is prepared on a
+`release/<version>` branch, such as `release/0.1.0`, which collects the work for that version.
 
-- **Stable:** release-plz keeps a release PR open with the next version from the conventional commits.
-- **Pre-release, or an exact version:** run the *Release* workflow from the Actions tab with a version
-  such as `0.1.0-rc.1`. It opens a release PR that sets exactly that version. To graduate a
-  pre-release, run it again with the stable version, such as `0.1.0`.
+- **Pre-release:** run the *Release* workflow from the Actions tab on the release branch with a
+  version such as `0.1.0-rc.1`. It commits the version and changelog to the branch and publishes
+  that version to crates.io at once, with a `v0.1.0-rc.1` tag and a GitHub pre-release.
+- **Stable:** run the workflow on the release branch with the stable version, such as `0.1.0`. It
+  commits the version and changelog only. Merging the branch into `master` (rebase or squash)
+  publishes it and creates the tag and the GitHub release.
 
-[`.github/workflows/release.yaml`](.github/workflows/release.yaml) explains when the stable release
-PR is held back, and which secrets the workflow needs.
+CI's `version` check keeps pre-release versions off `master`, and holds a release branch back until
+its stable version is set. [`.github/workflows/release.yaml`](.github/workflows/release.yaml) lists the
+secrets the workflow needs.
