@@ -30,7 +30,7 @@ mod timestamp;
 mod token;
 mod tree;
 
-pub(super) use node::{Doc, Kind, Node};
+pub(super) use node::{Doc, Kind, Node, Style};
 pub(super) use resolve::{Resolved, resolve};
 pub(super) use timestamp::Timestamp;
 
