@@ -54,6 +54,16 @@ never emits a schema that rejects the chart's own values.
 - An alias that contains itself (`a: &a {b: *a}`) makes helm-schema overflow its stack. Here it is
   an error, `yaml: anchor 'a' value contains itself`, in the schema decoder, the annotation walk
   and the inference.
+- Annotation blocks that expand aliases past `yaml.v3`'s ratio limit fail with `yaml: document
+  contains excessive aliasing`, as in helm-schema. The limit is also applied to the walks over the
+  values file (annotations and inference), which helm-schema leaves unchecked: a billion-laughs
+  `values.yaml` makes it run out of time and memory (a chain of 30 anchored lists, each with two
+  aliases to the previous one, did not finish in 30 seconds), here it is an error.
+- A `<<` merge key is merged, not treated as a property. helm-schema infers `<<` as a property of
+  its own (`base: &base {a: 1}` and `derived: {<<: *base, c: 3}` give `derived` the required
+  properties `<<` and `c`, and `additionalProperties: false`), so the schema rejects the values
+  Helm loads, `{a: 1, c: 3}`. Here the mapping gets the merged keys with `yaml.v3`'s rules (own
+  keys win, earlier sources win, a merge of anything but mappings is the `yaml.v3` error).
 - An array item that is a sequence gets an array schema, and an alias to a scalar or a sequence
   the schema of its value. helm-schema types both as `object`, so the schema rejects the values it
   came from.
