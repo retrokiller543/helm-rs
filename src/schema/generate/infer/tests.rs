@@ -5,7 +5,11 @@ use serde_json::{Value, json};
 use super::super::{GenerateOptions, generate};
 
 /// Values with the JSON they stand for: the generated schema must accept its own values.
-const OWN_VALUES: [(&str, &str); 4] = [
+const OWN_VALUES: [(&str, &str); 5] = [
+    (
+        "maps:\n  - &m {a: 1}\n  - *m\n",
+        r#"{"maps": [{"a": 1}, {"a": 1}]}"#,
+    ),
     (
         "matrix:\n  - [1, 2]\n  - [a]\n",
         r#"{"matrix": [[1, 2], ["a"]]}"#,
