@@ -64,7 +64,21 @@ jobs:
       - uses: azure/setup-helm@v4
         with:
           version: ${{ env.HELM_VERSION }}
+      # Two throwaway OCI registries for the push/pull tests (see tests/README.md).
+      - name: Start registries
+        run: |
+          docker run -d --rm --name helm-rs-registry-open -p 127.0.0.1:5001:5000 registry:2
+          docker run -d --rm --name helm-rs-registry-auth -p 127.0.0.1:5002:5000 \
+            -v "$PWD/tests/fixtures/commands/fetch/registry-htpasswd:/auth/htpasswd:ro" \
+            -e REGISTRY_AUTH=htpasswd -e REGISTRY_AUTH_HTPASSWD_REALM=helm-rs \
+            -e REGISTRY_AUTH_HTPASSWD_PATH=/auth/htpasswd registry:2
+          for port in 5001 5002; do
+            timeout 30 sh -c "until curl -s -o /dev/null http://127.0.0.1:$port/v2/; do sleep 1; done"
+          done
       - run: cargo nextest run --all-features --run-ignored only -E 'binary(helm)'
+        env:
+          HELM_RS_OCI_REGISTRY: 127.0.0.1:5001
+          HELM_RS_OCI_AUTH_REGISTRY: 127.0.0.1:5002
 
   # Tests against helm and a throwaway kind cluster.
   cluster:
@@ -80,4 +94,7 @@ jobs:
       - uses: helm/kind-action@v1
         with:
           cluster_name: helm-rs
+      # The cluster tests refuse any context that is not kind's and read the path from KUBECONFIG.
       - run: cargo nextest run --all-features --run-ignored only -E 'binary(cluster)'
+        env:
+          KUBECONFIG: /home/runner/.kube/config
