@@ -19,6 +19,8 @@ rust-version.workspace = true
 readme = "README.md"
 keywords = ["helm", "kubernetes", "k8s", "charts"]
 categories = ["api-bindings", "development-tools"]
+# CI and release tooling (including the Go release helper) is not part of the crate.
+exclude = ["/.github/"]
 
 [lib]
 name = "helm_rs"

@@ -23,11 +23,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: .github/release/go.mod
+          cache-dependency-path: .github/release/go.sum
+      - name: Build the release helper
+        run: go build -C .github/release -o "$RUNNER_TEMP/release" .
       - name: Check the version
         env:
           HEAD_REF: ${{ github.head_ref }}
         run: |
-          version=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["version"])' Cargo.toml)
+          version=$("$RUNNER_TEMP/release" version)
           if [[ "$version" == *-* ]]; then
             echo "::error::$version is a pre-release; master only holds stable versions"; exit 1
           fi
@@ -40,6 +46,23 @@ jobs:
               echo "::error::v$version is already released"; exit 1
             fi
           fi
+
+  # The Release workflow's helper (.github/release).
+  release-helper:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .github/release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: .github/release/go.mod
+          cache-dependency-path: .github/release/go.sum
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - run: go vet ./...
+      - run: go test ./...
 
   fmt:
     runs-on: ubuntu-latest

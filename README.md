@@ -82,7 +82,8 @@ Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
   that version to crates.io at once, with a `v0.1.0-rc.1` tag and a GitHub pre-release.
 - **Stable:** run the workflow on the release branch with the stable version, such as `0.1.0`. It
   commits the version and changelog only. Merging the branch into `master` (rebase or squash)
-  publishes it and creates the tag and the GitHub release.
+  publishes it and creates the tag and the GitHub release. The stable version's changelog section
+  also collects the entries of its pre-releases, whose own sections stay as history.
 
 CI's `version` check keeps pre-release versions off `master`, and holds a release branch back until
 its stable version is set. [`.github/workflows/release.yaml`](.github/workflows/release.yaml) lists the
