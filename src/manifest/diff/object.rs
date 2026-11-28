@@ -164,7 +164,7 @@ fn strip_empty_metadata_keys(text: &str, value: &Value) -> String {
     };
     let indent = lines[start + 1..]
         .iter()
-        .find(|line| !line.trim().is_empty())
+        .find(|line| is_content(line))
         .map_or(0, |line| {
             line.len() - line.trim_start_matches([' ', '\t']).len()
         });
@@ -175,7 +175,7 @@ fn strip_empty_metadata_keys(text: &str, value: &Value) -> String {
 
     let end = lines[start + 1..]
         .iter()
-        .position(|line| !line.trim().is_empty() && !line.starts_with([' ', '\t']))
+        .position(|line| is_content(line) && !line.starts_with([' ', '\t']))
         .map_or(lines.len(), |offset| start + 1 + offset);
 
     lines
@@ -189,6 +189,14 @@ fn strip_empty_metadata_keys(text: &str, value: &Value) -> String {
         .map(|(_, line)| *line)
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// Whether the line holds YAML content: not blank and not only a comment. A comment, even an
+/// unindented one, neither ends the `metadata` block nor sets its children's indent.
+fn is_content(line: &str) -> bool {
+    let line = line.trim();
+
+    !line.is_empty() && !line.starts_with('#')
 }
 
 /// `^metadata:[ \t]*(#.*)?$`.

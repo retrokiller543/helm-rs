@@ -331,3 +331,33 @@ fn empty_metadata_keys_are_stripped_only_inside_metadata() {
     assert!(diff.changes[0].text.contains("+     labels:"));
     assert_eq!(field_summary(&diff.changes[0])[0].0, "data.script");
 }
+
+#[test]
+fn comments_do_not_end_the_metadata_block() {
+    let head = "apiVersion: v1\nkind: ConfigMap\nmetadata:\n";
+    // (case, metadata without `labels`, the same with an empty `labels`)
+    let cases = [
+        (
+            "unindented comment before the key",
+            "  name: one\n# note\n",
+            "  name: one\n# note\n  labels: {}\n",
+        ),
+        (
+            "indented comment before the key",
+            "  name: one\n  # note\n",
+            "  name: one\n  # note\n  labels:\n",
+        ),
+        (
+            "unindented comment before every child",
+            "# note\n  name: one\n",
+            "# note\n  name: one\n  labels: {}\n",
+        ),
+    ];
+
+    for (name, without, with) in cases {
+        let (without, with) = (format!("{head}{without}"), format!("{head}{with}"));
+        let diff = diff(&[&without], &[&with], &DiffOptions::default());
+
+        assert!(diff.is_empty(), "{name}: {:?}", diff.changes);
+    }
+}
