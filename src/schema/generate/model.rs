@@ -80,4 +80,5 @@ pub(super) struct Schema {
     pub(super) unique_items: bool,
     pub(super) simple: BTreeMap<&'static str, Value>,
     pub(super) custom: BTreeMap<String, Value>,
+    pub(super) has_data: bool,
 }
