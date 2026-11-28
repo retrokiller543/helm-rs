@@ -15,6 +15,7 @@
 //! - `$ref`: see [`Error::RemoteRef`] and the `schema-remote-refs` feature.
 
 mod coalesce;
+pub mod generate;
 mod resolver;
 
 use std::fmt;
