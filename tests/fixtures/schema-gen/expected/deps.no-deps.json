@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "properties": {
+    "database": {
+      "additionalProperties": false,
+      "properties": {
+        "user": {
+          "default": "root",
+          "title": "user",
+          "type": "string"
+        }
+      },
+      "required": [
+        "user"
+      ],
+      "title": "database",
+      "type": "object"
+    },
+    "global": {
+      "description": "Global values are values that can be accessed from any chart or subchart by exactly the same name.",
+      "required": [],
+      "title": "global",
+      "type": "object"
+    },
+    "host": {
+      "default": "example.com",
+      "title": "host",
+      "type": "string"
+    },
+    "shared": {
+      "default": "parent",
+      "description": "set by the parent",
+      "title": "shared",
+      "type": "string"
+    }
+  },
+  "required": [
+    "database"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,47 @@
+# schema-gen fixtures
+
+Golden output of [dadav/helm-schema](https://github.com/dadav/helm-schema) for the native
+generator in `src/schema/generate/`.
+
+- Tag `0.24.0`, commit `52bc2fd182c393c0453f5fc08b7cac68c8971a68`.
+- Built with Go 1.27.4 (installed with mise): `go build -o helm-schema ./cmd/helm-schema` in a
+  checkout of that tag.
+
+## Layout
+
+- `<chart>/`: input charts (`annotations`, `inference`, `helmdocs`, `uncomment`, `refs`, `deps`).
+- `expected/<chart>.<variant>.args`: the helm-schema flags of a variant; `.json` its output for the
+  root chart, byte for byte.
+- `errors/cases/<name>.yaml`: a malformed `values.yaml`; `.err` the first error helm-schema logs.
+- `yaml/`: inputs and `yaml.v3` node dumps (`*.yaml.go.json`) that pin the YAML port.
+- `yamldump.go.txt`: the Go program that writes the dumps (built as `cmd/yamldump`).
+
+## Re-recording
+
+```sh
+git clone --branch 0.24.0 https://github.com/dadav/helm-schema /tmp/helm-schema
+(cd /tmp/helm-schema && go build -o /tmp/helm-schema-bin ./cmd/helm-schema)
+HELM_SCHEMA=/tmp/helm-schema-bin HELM_SCHEMA_SRC=/tmp/helm-schema tests/fixtures/schema-gen/regen.sh
+```
+
+`cargo nextest run schema::generate` compares the native output with these files. The ignored test
+`recorded_output_is_current` runs `regen.sh` first (needs `helm-schema` on `PATH`).
+
+## Known differences from helm-schema
+
+- Key order matches: both sort keys alphabetically (Go marshals through a map).
+- `FixRequiredProperties` iterates a Go map, so the order of the names it appends to `required` is
+  random in Go; here it is sorted.
+- Patterns use the Rust `regex` dialect, not Go RE2; error texts for invalid patterns differ.
+- Dependencies are the subcharts a loaded `Chart` carries in `charts/` (binding tier 0 of
+  `graph.go`), not a file-system search; tiers 1 to 3 (`file://` repositories and
+  repository-wide search) are not implemented. There is no cycle detection (a
+  tree has no cycles).
+  Version constraints use a reimplementation of the Masterminds syntax (`||`, `,`/space `AND`,
+  `~ ^ x * -` ranges); prerelease rules and partial-version corner cases may differ.
+- `--annotate`, `--check`, `--add-schema-reference`, `--value-files` merging and archive discovery
+  are not implemented.
+- A `null` entry in `properties` (Go: nil pointer, then a panic or `null`) decodes as an empty schema.
+- Mappings with non-string keys inside annotation values fail while decoding, where Go fails when
+  serialising.
+- Type-error texts for exotic annotation shapes follow `yaml.v3` but are best effort.
