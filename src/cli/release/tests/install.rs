@@ -64,6 +64,8 @@ macro_rules! chart_path_rows {
     };
 }
 
+pub(in crate::cli) use chart_path_rows;
+
 /// Rows for the flags `install` and `upgrade` have in common.
 macro_rules! shared_rows {
     ($command:ty) => {

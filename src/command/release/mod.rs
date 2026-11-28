@@ -7,6 +7,7 @@ mod lifecycle;
 mod list;
 mod options;
 mod read;
+mod shared;
 mod upgrade;
 
 pub use history::{History, HistoryEntry};
@@ -18,3 +19,5 @@ pub use read::{
     GetAll, GetHooks, GetManifest, GetMetadata, GetNotes, GetValues, ReleaseMetadata, Status,
 };
 pub use upgrade::Upgrade;
+
+pub(crate) use shared::release_command;

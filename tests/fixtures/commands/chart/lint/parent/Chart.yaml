@@ -1,0 +1,8 @@
+apiVersion: v2
+name: parent
+description: A chart with a subchart that has a warning.
+version: 0.1.0
+icon: https://example.com/icon.png
+dependencies:
+  - name: child
+    version: 0.1.0

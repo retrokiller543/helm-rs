@@ -11,7 +11,7 @@ use super::env::parse_env;
 use super::version::parse_version;
 use super::{Cli, CliCommand, Invocation, is_helm_var};
 use crate::backend::Command;
-use crate::command::Env;
+use crate::command::{Env, Lint, Severity};
 use crate::error::{Error, Result};
 use crate::helm::Helm;
 use crate::options::GlobalOptions;
@@ -148,6 +148,28 @@ async fn failures_are_classified_from_stderr() {
 
         assert!(check(&error), "{stderr}: {error:?}");
     }
+}
+
+#[tokio::test]
+async fn a_failed_lint_returns_its_findings_but_a_failure_before_linting_is_an_error() {
+    let findings = Fake::new(
+        "printf '==> Linting c\\n[ERROR] Chart.yaml: version is required\\n\\n'\n\
+         echo 'Error: 1 chart(s) linted, 1 chart(s) failed' >&2\nexit 1",
+    );
+    let early = Fake::new("echo 'Error: bad values file' >&2\nexit 1");
+    let report = findings.helm().run(Lint::new("c")).await.expect("report");
+    let error = early.helm().run(Lint::new("c")).await.expect_err("fails");
+
+    assert!(!report.passed());
+    assert_eq!(report.charts[0].messages[0].severity, Severity::Error);
+    assert_eq!(report.summary.expect("totals").failed, 1);
+    assert!(matches!(
+        error,
+        Error::Backend {
+            exit_code: Some(1),
+            ..
+        }
+    ));
 }
 
 #[tokio::test]

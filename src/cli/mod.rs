@@ -32,6 +32,7 @@ mod invocation;
 mod plugin;
 mod registry;
 mod release;
+mod render;
 mod repo;
 mod search;
 mod version;
@@ -72,6 +73,12 @@ pub(crate) trait CliCommand: Command {
 
     /// Parses the standard output of a successful run.
     fn parse(&self, stdout: String) -> Result<Self::Output>;
+
+    /// Reads the output of a run that exited non-zero, for commands whose exit status reports a
+    /// finding rather than a failure (`helm lint`). `None`, the default, leaves the run an error.
+    fn parse_failure(&self, _stdout: &str, _stderr: &str) -> Option<Result<Self::Output>> {
+        None
+    }
 }
 
 /// The `helm` binary backend. Obtain one with [`Cli::detect`] or [`Cli::new`], which check the
@@ -155,7 +162,7 @@ async fn run<C: CliCommand>(
         io::ErrorKind::NotFound => Error::BinaryNotFound(binary.clone()),
         _ => Error::Io(e),
     })?;
-    let stdout = if C::MUTATES {
+    let finished = if C::MUTATES {
         tokio::spawn(finish(child, inv))
             .await
             .map_err(|e| Error::Io(io::Error::other(e)))??
@@ -163,13 +170,29 @@ async fn run<C: CliCommand>(
         finish(child, inv).await?
     };
 
-    command.parse(stdout)
+    if !finished.success {
+        if let Some(parsed) = command.parse_failure(&finished.stdout, &finished.stderr) {
+            return parsed;
+        }
+
+        return Err(classify::classify(finished.exit_code, finished.stderr));
+    }
+
+    command.parse(finished.stdout)
 }
 
-/// Feeds stdin while collecting the output (so neither side can block the other on a full pipe),
-/// then classifies a failure or returns stdout. Owns the invocation, so its temporary files live
-/// until the process has exited.
-async fn finish(mut child: Child, inv: Invocation) -> Result<String> {
+/// What a finished process left behind.
+struct Finished {
+    success: bool,
+    exit_code: Option<i32>,
+    stdout: String,
+    stderr: String,
+}
+
+/// Feeds stdin while collecting the output (so neither side can block the other on a full pipe)
+/// and returns what the process printed. Owns the invocation, so its temporary files live until
+/// the process has exited.
+async fn finish(mut child: Child, inv: Invocation) -> Result<Finished> {
     let mut stdin = child.stdin.take();
     let input = inv.stdin.as_deref().unwrap_or_default();
     let feed = async {
@@ -186,11 +209,21 @@ async fn finish(mut child: Child, inv: Invocation) -> Result<String> {
     debug!(status = %output.status, "helm finished");
 
     if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-
-        return Err(classify::classify(output.status.code(), stderr));
+        return Ok(Finished {
+            success: false,
+            exit_code: output.status.code(),
+            stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
+            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
+        });
     }
 
-    String::from_utf8(output.stdout)
-        .map_err(|e| Error::Io(io::Error::new(io::ErrorKind::InvalidData, e)))
+    let stdout = String::from_utf8(output.stdout)
+        .map_err(|e| Error::Io(io::Error::new(io::ErrorKind::InvalidData, e)))?;
+
+    Ok(Finished {
+        success: true,
+        exit_code: output.status.code(),
+        stdout,
+        stderr: String::new(),
+    })
 }

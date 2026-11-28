@@ -1,0 +1,4 @@
+apiVersion: v2
+name: caps
+description: Prints what helm template fakes, namely capabilities, release flags and values.
+version: 0.1.0

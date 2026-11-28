@@ -1,0 +1,5 @@
+apiVersion: v2
+name: warning
+description: A chart with a template without a name.
+version: 0.1.0
+icon: https://example.com/icon.png
