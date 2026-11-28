@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 
+use super::events::State;
 use super::token::{Comment, SimpleKey, Token};
 use super::{Mark, YamlError};
 
@@ -18,6 +19,7 @@ pub(super) struct Parser {
     pub(super) head_comment: Vec<u8>,
     pub(super) line_comment: Vec<u8>,
     pub(super) foot_comment: Vec<u8>,
+    pub(super) stem_comment: Option<Vec<u8>>,
     pub(super) stream_start_produced: bool,
     pub(super) stream_end_produced: bool,
     pub(super) flow_level: usize,
@@ -30,6 +32,10 @@ pub(super) struct Parser {
     pub(super) simple_key_allowed: bool,
     pub(super) simple_keys: Vec<SimpleKey>,
     pub(super) simple_keys_by_tok: HashMap<usize, usize>,
+    pub(super) state: State,
+    pub(super) states: Vec<State>,
+    pub(super) marks: Vec<Mark>,
+    pub(super) tag_directives: Vec<(Vec<u8>, Vec<u8>)>,
 }
 
 impl Parser {
@@ -62,6 +68,7 @@ impl Parser {
             head_comment: Vec::new(),
             line_comment: Vec::new(),
             foot_comment: Vec::new(),
+            stem_comment: None,
             stream_start_produced: false,
             stream_end_produced: false,
             flow_level: 0,
@@ -74,6 +81,10 @@ impl Parser {
             simple_key_allowed: false,
             simple_keys: Vec::new(),
             simple_keys_by_tok: HashMap::new(),
+            state: State::StreamStart,
+            states: Vec::new(),
+            marks: Vec::new(),
+            tag_directives: Vec::new(),
         })
     }
 }
