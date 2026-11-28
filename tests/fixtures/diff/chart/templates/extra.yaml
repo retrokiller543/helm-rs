@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.extra.name }}
+  namespace: other
+data:
+  note: same in both

@@ -1,0 +1,92 @@
+shop, web-credentials, Secret (v1) has changed:
+  # Source: diffdemo/templates/secret.yaml
+  apiVersion: v1
+  kind: Secret
+  metadata:
+    name: web-credentials
+  data:
+-   password: '-------- # (11 bytes)'
++   password: '++++++++ # (15 bytes)'
+    token: 'REDACTED # (10 bytes)'
+  type: Opaque
+
+shop, web-hook, ConfigMap (v1) has changed:
+  # Source: diffdemo/templates/hooks.yaml
+  apiVersion: v1
+  kind: ConfigMap
+  metadata:
+    name: web-hook
+    annotations:
+      "helm.sh/hook": pre-upgrade
+  data:
+-   value: "first"
++   value: "second"
+shop, web-test, Pod (v1) has changed:
+  # Source: diffdemo/templates/hooks.yaml
+  apiVersion: v1
+  kind: Pod
+  metadata:
+    name: web-test
+    annotations:
+      "helm.sh/hook": test
+  spec:
+    restartPolicy: Never
+    containers:
+      - name: test
+-       image: "busybox:1.36"
++       image: "busybox:1.37"
+shop, web-web, Deployment (apps) has changed:
+  # Source: diffdemo/templates/deployment.yaml
+  apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: web-web
+  spec:
+-   replicas: 1
++   replicas: 3
+    selector:
+      matchLabels:
+        app: web
+    template:
+      metadata:
+        labels:
+          app: web
+          tier: web
++         track: canary
+      spec:
+        containers:
+          - name: web
+            image: "registry.example.com/web:1.0.0"
+            args:
+              - --serve
++             - --verbose
+other, extra-one, ConfigMap (v1) has been removed:
+- # Source: diffdemo/templates/extra.yaml
+- apiVersion: v1
+- kind: ConfigMap
+- metadata:
+-   name: extra-one
+-   namespace: other
+- data:
+-   note: same in both
++ 
+other, extra-two, ConfigMap (v1) has been added:
+- 
++ # Source: diffdemo/templates/extra.yaml
++ apiVersion: v1
++ kind: ConfigMap
++ metadata:
++   name: extra-two
++   namespace: other
++ data:
++   note: same in both
+shop, web-web, Service (v1) has been added:
+- 
++ # Source: diffdemo/templates/service.yaml
++ apiVersion: v1
++ kind: Service
++ metadata:
++   name: web-web
++ spec:
++   ports:
++     - port: 80

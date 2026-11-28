@@ -6,6 +6,7 @@
 //! `manifest`, `helm template` output, `helm get manifest` output or a hook manifest.
 //! [`Rendered`] additionally sorts a full `helm template` output into resources, hooks and CRDs.
 
+mod diff;
 mod order;
 mod rendered;
 
@@ -14,6 +15,10 @@ use std::fmt::Write;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
+pub use diff::{
+    ChangeKind, Diff, DiffOptions, DiffOptionsBuilder, FieldChange, FieldPath, MaskedValue,
+    ObjectChange, ObjectId, PathSegment, SecretMasker, SecretMode, SecretSide,
+};
 pub use order::{INSTALL_ORDER, UNINSTALL_ORDER};
 pub use rendered::Rendered;
 
@@ -31,6 +36,9 @@ pub enum Error {
     /// A document is YAML but not a mapping, so it is not a Kubernetes object.
     #[error("document {0} is not a Kubernetes object")]
     NotAnObject(String),
+    /// An object cannot be serialised back to YAML (while diffing).
+    #[error("cannot serialise object: {0}")]
+    Serialize(String),
     /// An object does not deserialize into the requested type.
     #[cfg(feature = "kube")]
     #[error("cannot convert object: {0}")]
@@ -190,6 +198,19 @@ impl ManifestObject {
             _ => Err(Error::NotAnObject(label)),
         }
     }
+}
+
+/// Appends one document to a manifest stream the way Helm prints it (`---`, the `# Source:`
+/// header when there is a source, the body).
+pub(crate) fn push_document(text: &mut String, source: Option<&str>, body: &str) {
+    text.push_str("---\n");
+
+    if let Some(source) = source {
+        writeln!(text, "# Source: {source}").expect("writing to a String cannot fail");
+    }
+
+    text.push_str(body);
+    text.push('\n');
 }
 
 /// Splits on lines that start with `---` like `SplitManifests`: the text after the dashes (and

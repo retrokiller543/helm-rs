@@ -1,0 +1,114 @@
+[
+ {
+  "name": "web",
+  "info": {
+   "first_deployed": "2026-11-28T08:03:05.695924816+01:00",
+   "last_deployed": "2026-11-28T08:03:05.695924816+01:00",
+   "description": "Dry run complete",
+   "status": "deployed"
+  },
+  "chart": {
+   "metadata": {
+    "name": "diffdemo",
+    "version": "0.1.0",
+    "description": "A chart whose renderings differ in every way the manifest diff reports.",
+    "apiVersion": "v2",
+    "appVersion": "1.0.0",
+    "type": "application"
+   },
+   "lock": null,
+   "templates": [
+    {
+     "name": "templates/clusterrole.yaml",
+     "data": "YXBpVmVyc2lvbjogcmJhYy5hdXRob3JpemF0aW9uLms4cy5pby92MQpraW5kOiBDbHVzdGVyUm9sZQptZXRhZGF0YToKICBuYW1lOiB7eyAuUmVsZWFzZS5OYW1lIH19LXJlYWRlcgpydWxlczoKICAtIGFwaUdyb3VwczogWyIiXQogICAgcmVzb3VyY2VzOiBbY29uZmlnbWFwc10KICAgIHZlcmJzOiBbZ2V0XQo=",
+     "modtime": "2026-11-28T08:02:40.454547918+01:00"
+    },
+    {
+     "name": "templates/deployment.yaml",
+     "data": "YXBpVmVyc2lvbjogYXBwcy92MQpraW5kOiBEZXBsb3ltZW50Cm1ldGFkYXRhOgogIG5hbWU6IHt7IC5SZWxlYXNlLk5hbWUgfX0td2ViCnNwZWM6CiAgcmVwbGljYXM6IHt7IC5WYWx1ZXMucmVwbGljYXMgfX0KICBzZWxlY3RvcjoKICAgIG1hdGNoTGFiZWxzOgogICAgICBhcHA6IHdlYgogIHRlbXBsYXRlOgogICAgbWV0YWRhdGE6CiAgICAgIGxhYmVsczoKICAgICAgICBhcHA6IHdlYgogICAgICAgIHt7LSB0b1lhbWwgLlZhbHVlcy5wb2RMYWJlbHMgfCBuaW5kZW50IDggfX0KICAgIHNwZWM6CiAgICAgIGNvbnRhaW5lcnM6CiAgICAgICAgLSBuYW1lOiB3ZWIKICAgICAgICAgIGltYWdlOiB7eyAuVmFsdWVzLmltYWdlIHwgcXVvdGUgfX0KICAgICAgICAgIGFyZ3M6CiAgICAgICAgICAgIHt7LSB0b1lhbWwgLlZhbHVlcy5hcmdzIHwgbmluZGVudCAxMiB9fQo=",
+     "modtime": "2026-11-28T08:02:40.452958656+01:00"
+    },
+    {
+     "name": "templates/extra.yaml",
+     "data": "YXBpVmVyc2lvbjogdjEKa2luZDogQ29uZmlnTWFwCm1ldGFkYXRhOgogIG5hbWU6IHt7IC5WYWx1ZXMuZXh0cmEubmFtZSB9fQogIG5hbWVzcGFjZTogb3RoZXIKZGF0YToKICBub3RlOiBzYW1lIGluIGJvdGgK",
+     "modtime": "2026-11-28T08:02:40.455443301+01:00"
+    },
+    {
+     "name": "templates/hooks.yaml",
+     "data": "YXBpVmVyc2lvbjogdjEKa2luZDogQ29uZmlnTWFwCm1ldGFkYXRhOgogIG5hbWU6IHt7IC5SZWxlYXNlLk5hbWUgfX0taG9vawogIGFubm90YXRpb25zOgogICAgImhlbG0uc2gvaG9vayI6IHByZS11cGdyYWRlCmRhdGE6CiAgdmFsdWU6IHt7IC5WYWx1ZXMuaG9va0RhdGEgfCBxdW90ZSB9fQotLS0KYXBpVmVyc2lvbjogdjEKa2luZDogUG9kCm1ldGFkYXRhOgogIG5hbWU6IHt7IC5SZWxlYXNlLk5hbWUgfX0tdGVzdAogIGFubm90YXRpb25zOgogICAgImhlbG0uc2gvaG9vayI6IHRlc3QKc3BlYzoKICByZXN0YXJ0UG9saWN5OiBOZXZlcgogIGNvbnRhaW5lcnM6CiAgICAtIG5hbWU6IHRlc3QKICAgICAgaW1hZ2U6IHt7IC5WYWx1ZXMudGVzdEltYWdlIHwgcXVvdGUgfX0K",
+     "modtime": "2026-11-28T08:02:40.4578325+01:00"
+    },
+    {
+     "name": "templates/secret.yaml",
+     "data": "YXBpVmVyc2lvbjogdjEKa2luZDogU2VjcmV0Cm1ldGFkYXRhOgogIG5hbWU6IHt7IC5SZWxlYXNlLk5hbWUgfX0tY3JlZGVudGlhbHMKICBsYWJlbHM6CnR5cGU6IE9wYXF1ZQpkYXRhOgogIHBhc3N3b3JkOiB7eyAuVmFsdWVzLnBhc3N3b3JkIHwgYjY0ZW5jIH19CnN0cmluZ0RhdGE6CiAgdG9rZW46IHt7IC5WYWx1ZXMudG9rZW4gfCBxdW90ZSB9fQo=",
+     "modtime": "2026-11-28T08:02:40.453695895+01:00"
+    },
+    {
+     "name": "templates/service.yaml",
+     "data": "e3stIGlmIC5WYWx1ZXMuc2VydmljZS5lbmFibGVkIH19CmFwaVZlcnNpb246IHYxCmtpbmQ6IFNlcnZpY2UKbWV0YWRhdGE6CiAgbmFtZToge3sgLlJlbGVhc2UuTmFtZSB9fS13ZWIKc3BlYzoKICBwb3J0czoKICAgIC0gcG9ydDogODAKe3stIGVuZCB9fQo=",
+     "modtime": "2026-11-28T08:02:40.456306405+01:00"
+    },
+    {
+     "name": "templates/volume.yaml",
+     "data": "e3stIGlmIC5WYWx1ZXMua2VlcFZvbHVtZSB9fQphcGlWZXJzaW9uOiB2MQpraW5kOiBQZXJzaXN0ZW50Vm9sdW1lQ2xhaW0KbWV0YWRhdGE6CiAgbmFtZToge3sgLlJlbGVhc2UuTmFtZSB9fS1kYXRhCiAgYW5ub3RhdGlvbnM6CiAgICAiaGVsbS5zaC9yZXNvdXJjZS1wb2xpY3kiOiBrZWVwCnNwZWM6CiAgYWNjZXNzTW9kZXM6IFtSZWFkV3JpdGVPbmNlXQogIHJlc291cmNlczoKICAgIHJlcXVlc3RzOgogICAgICBzdG9yYWdlOiAxR2kKe3stIGVuZCB9fQo=",
+     "modtime": "2026-11-28T08:02:40.456429923+01:00"
+    }
+   ],
+   "values": {
+    "args": [
+     "--serve"
+    ],
+    "extra": {
+     "name": "extra-one"
+    },
+    "hookData": "first",
+    "image": "registry.example.com/web:1.0.0",
+    "keepVolume": true,
+    "password": "s3cr3t-pa55",
+    "podLabels": {
+     "tier": "web"
+    },
+    "replicas": 1,
+    "service": {
+     "enabled": false
+    },
+    "testImage": "busybox:1.36",
+    "token": "tok-3n-one"
+   },
+   "schema": null,
+   "schemamodtime": "0001-01-01T00:00:00Z",
+   "files": null,
+   "modtime": "2026-11-28T08:02:40.450430032+01:00"
+  },
+  "manifest": "---\n# Source: diffdemo/templates/secret.yaml\napiVersion: v1\nkind: Secret\nmetadata:\n  name: web-credentials\n  labels:\ntype: Opaque\ndata:\n  password: czNjcjN0LXBhNTU=\nstringData:\n  token: \"tok-3n-one\"\n\n---\n# Source: diffdemo/templates/extra.yaml\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: extra-one\n  namespace: other\ndata:\n  note: same in both\n\n---\n# Source: diffdemo/templates/volume.yaml\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: web-data\n  annotations:\n    \"helm.sh/resource-policy\": keep\nspec:\n  accessModes: [ReadWriteOnce]\n  resources:\n    requests:\n      storage: 1Gi\n\n---\n# Source: diffdemo/templates/clusterrole.yaml\napiVersion: rbac.authorization.k8s.io/v1\nkind: ClusterRole\nmetadata:\n  name: web-reader\nrules:\n  - apiGroups: [\"\"]\n    resources: [configmaps]\n    verbs: [get]\n\n---\n# Source: diffdemo/templates/deployment.yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web-web\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n        tier: web\n    spec:\n      containers:\n        - name: web\n          image: \"registry.example.com/web:1.0.0\"\n          args:\n            - --serve\n\n",
+  "hooks": [
+   {
+    "name": "web-hook",
+    "kind": "ConfigMap",
+    "path": "diffdemo/templates/hooks.yaml",
+    "manifest": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: web-hook\n  annotations:\n    \"helm.sh/hook\": pre-upgrade\ndata:\n  value: \"first\"\n",
+    "events": [
+     "pre-upgrade"
+    ],
+    "last_run": {
+     "phase": ""
+    }
+   },
+   {
+    "name": "web-test",
+    "kind": "Pod",
+    "path": "diffdemo/templates/hooks.yaml",
+    "manifest": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: web-test\n  annotations:\n    \"helm.sh/hook\": test\nspec:\n  restartPolicy: Never\n  containers:\n    - name: test\n      image: \"busybox:1.36\"\n",
+    "events": [
+     "test"
+    ],
+    "last_run": {
+     "phase": ""
+    }
+   }
+  ],
+  "version": 1,
+  "namespace": "shop",
+  "apply_method": "ssa"
+ }
+]

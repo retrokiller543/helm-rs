@@ -1,0 +1,107 @@
+[
+  {
+    "apiVersion": "v1",
+    "kind": "Secret",
+    "namespace": "shop",
+    "name": "web-credentials",
+    "changeType": "MODIFY",
+    "resourceStatus": {
+      "oldExists": true,
+      "newExists": true
+    },
+    "changes": [
+      {
+        "path": "data",
+        "field": "password",
+        "change": "replace",
+        "oldValue": "-------- # (11 bytes)",
+        "newValue": "++++++++ # (15 bytes)"
+      }
+    ]
+  },
+  {
+    "apiVersion": "v1",
+    "kind": "ConfigMap",
+    "namespace": "shop",
+    "name": "web-hook",
+    "changeType": "MODIFY",
+    "resourceStatus": {
+      "oldExists": true,
+      "newExists": true
+    },
+    "changes": [
+      {
+        "path": "data",
+        "field": "value",
+        "change": "replace",
+        "oldValue": "first",
+        "newValue": "second"
+      }
+    ]
+  },
+  {
+    "apiVersion": "apps/v1",
+    "kind": "Deployment",
+    "namespace": "shop",
+    "name": "web-web",
+    "changeType": "MODIFY",
+    "resourceStatus": {
+      "oldExists": true,
+      "newExists": true
+    },
+    "changes": [
+      {
+        "path": "spec",
+        "field": "replicas",
+        "change": "replace",
+        "oldValue": 1,
+        "newValue": 3
+      },
+      {
+        "path": "spec.template.metadata.labels",
+        "field": "track",
+        "change": "add",
+        "newValue": "canary"
+      },
+      {
+        "path": "spec.template.spec.containers[0].args",
+        "field": "1",
+        "change": "add",
+        "newValue": "--verbose"
+      }
+    ]
+  },
+  {
+    "apiVersion": "v1",
+    "kind": "ConfigMap",
+    "namespace": "other",
+    "name": "extra-one",
+    "changeType": "REMOVE",
+    "resourceStatus": {
+      "oldExists": true,
+      "newExists": false
+    }
+  },
+  {
+    "apiVersion": "v1",
+    "kind": "ConfigMap",
+    "namespace": "other",
+    "name": "extra-two",
+    "changeType": "ADD",
+    "resourceStatus": {
+      "oldExists": false,
+      "newExists": true
+    }
+  },
+  {
+    "apiVersion": "v1",
+    "kind": "Service",
+    "namespace": "shop",
+    "name": "web-web",
+    "changeType": "ADD",
+    "resourceStatus": {
+      "oldExists": false,
+      "newExists": true
+    }
+  }
+]
