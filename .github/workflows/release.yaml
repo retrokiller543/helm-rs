@@ -32,6 +32,11 @@ on:
         default: rc
         type: string
 
+# cargo-semver-checks builds the rustdoc with every feature, and the `kube` feature's k8s-openapi
+# needs a Kubernetes version to build (CI picks one with `--features k8s-openapi/latest`).
+env:
+  K8S_OPENAPI_ENABLED_VERSION: "1.37"
+
 jobs:
   # Publishes the version a merged release PR set; does nothing when it is already published.
   release:
