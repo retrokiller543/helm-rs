@@ -9,8 +9,9 @@
 //! The kube token travels only as `HELM_KUBETOKEN`, never in argv.
 //!
 //! Cancellation: dropping the future of a read-only command kills the process. Commands that
-//! mutate a release ([`CliCommand::MUTATES`]) are not killed on drop and run to completion in the
-//! background, because killing an upgrade leaves the release `pending-upgrade`. That background
+//! mutate a release (install, upgrade, rollback, uninstall, test) are not killed on drop and run
+//! to completion in the background, because killing an upgrade leaves the release
+//! `pending-upgrade`. That background
 //! task also owns the invocation's `0600` values files, so they are deleted only after the process
 //! has exited, never while helm may still read them.
 //!

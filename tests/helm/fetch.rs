@@ -9,10 +9,11 @@ use helm_rs::command::{
     ChartInfo, ChartPathOptions, ChartRef, DependencyBuild, DependencyList, DependencyStatus,
     DependencyUpdate, Pull, ShowAll, ShowChart, ShowCrds, ShowReadme, ShowValues, Verify,
 };
-use helm_rs::{Error, Helm};
+use helm_rs::{Chart, Error, Helm};
 
 use super::home::{Home, fixtures};
 use super::server::Server;
+use super::spy::{Spy, assert_cleaned_up};
 
 const SIGNER: &str = "helm-rs test plain <plain@example.invalid>";
 
@@ -421,4 +422,68 @@ async fn pull_fails_when_verification_is_asked_for_and_impossible() {
         stranger,
         Err(Error::Backend { stderr, .. }) if stderr.contains("unknown entity")
     ));
+}
+
+fn signed_chart() -> Chart {
+    Chart::load(fetch().join("signed/demo-0.1.0.tgz")).expect("fixture loads")
+}
+
+#[tokio::test]
+#[ignore = "needs helm 4"]
+async fn chart_fetch_loads_a_local_repository_and_url_chart_like_chart_load() {
+    let server = repository(true);
+    let home = Home::new();
+    let helm = Spy::helm(&home).await;
+    let url = ChartRef::Url(format!("http://{}/demo-0.1.0.tgz", server.host));
+    let local = ChartRef::Path(fetch().join("demo"));
+    let devel = ChartPathOptions {
+        version: Some(">0.0.0-0".into()),
+        ..from_repository(&server)
+    };
+    let cases = [
+        (ChartRef::Repo("demo".into()), from_repository(&server)),
+        (ChartRef::Repo("demo".into()), devel),
+        (url, ChartPathOptions::default()),
+    ];
+
+    for (chart, options) in &cases {
+        assert_eq!(
+            Chart::fetch(&helm, chart, options).await.expect("fetch"),
+            signed_chart(),
+            "{chart:?}"
+        );
+    }
+
+    assert_cleaned_up(&helm, cases.len());
+    assert_eq!(
+        Chart::fetch(&helm, &local, &ChartPathOptions::default())
+            .await
+            .expect("local"),
+        Chart::load(fetch().join("demo")).expect("directory loads")
+    );
+    assert_cleaned_up(&helm, cases.len());
+}
+
+#[tokio::test]
+#[ignore = "needs helm 4"]
+async fn chart_fetch_verifies_before_loading_and_leaves_nothing_behind() {
+    let signed = repository(true);
+    let unsigned = repository(false);
+    let home = Home::new();
+    let helm = Spy::helm(&home).await;
+    let verify = |server: &Server| ChartPathOptions {
+        verify: true,
+        keyring: Some(keyring()),
+        ..from_repository(server)
+    };
+    let chart = ChartRef::Repo("demo".into());
+    let verified = Chart::fetch(&helm, &chart, &verify(&signed)).await;
+    let missing = Chart::fetch(&helm, &chart, &verify(&unsigned)).await;
+
+    assert_eq!(verified.expect("verified"), signed_chart());
+    assert!(matches!(
+        missing,
+        Err(Error::Backend { stderr, .. }) if stderr.contains("failed to fetch provenance")
+    ));
+    assert_cleaned_up(&helm, 2);
 }

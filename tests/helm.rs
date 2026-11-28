@@ -14,4 +14,5 @@ mod helm {
     mod repo;
     mod search;
     mod server;
+    mod spy;
 }

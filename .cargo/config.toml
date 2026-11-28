@@ -1,3 +1,5 @@
 [alias]
 # Per-commit lint gate: every feature, every target.
 gate-clippy = "clippy --workspace --all-targets --all-features"
+# Docs gate, as CI runs it: broken or private intra-doc links fail.
+gate-doc = "doc --all-features --features k8s-openapi/latest --no-deps"

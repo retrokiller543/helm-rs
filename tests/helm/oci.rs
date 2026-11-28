@@ -9,9 +9,10 @@ use helm_rs::command::{
     ChartPathOptions, ChartRef, DependencyList, DependencyStatus, DependencyUpdate, Package, Pull,
     Push, ShowChart,
 };
-use helm_rs::{Error, Helm};
+use helm_rs::{Chart, Error, Helm};
 
 use super::home::{Home, fixtures};
+use super::spy::{Spy, assert_cleaned_up};
 
 const OPEN: &str = "HELM_RS_OCI_REGISTRY";
 const PROTECTED: &str = "HELM_RS_OCI_AUTH_REGISTRY";
@@ -283,4 +284,71 @@ async fn package_dependency_update_logs_in_to_the_oci_repository_of_a_dependency
 
     assert_eq!(archives, [out.join("parent-0.2.0.tgz")]);
     assert!(chart.join("charts/demo-0.1.0.tgz").exists());
+}
+
+#[tokio::test]
+#[ignore = "needs an OCI registry"]
+async fn chart_fetch_loads_a_chart_from_an_open_registry() {
+    let host = registry(OPEN);
+    let path = unique("fetch");
+    let home = Home::new();
+    let helm = Spy::helm(&home).await;
+    let chart = ChartRef::Oci(format!("oci://{host}/{path}/demo"));
+    let options = ChartPathOptions {
+        version: Some("0.1.0".into()),
+        ..plain_http()
+    };
+
+    Home::new()
+        .helm()
+        .await
+        .run(pushed(&host, &path))
+        .await
+        .expect("push");
+
+    let fetched = Chart::fetch(&helm, &chart, &options).await;
+
+    assert_eq!(
+        fetched.expect("fetch"),
+        Chart::load(signed()).expect("fixture loads")
+    );
+    assert_cleaned_up(&helm, 1);
+}
+
+#[tokio::test]
+#[ignore = "needs an OCI registry"]
+async fn chart_fetch_logs_in_to_a_protected_registry_with_the_password() {
+    let host = registry(PROTECTED);
+    let path = unique("fetch-auth");
+    let home = Home::new();
+    let helm = Spy::helm(&home).await;
+    let chart = ChartRef::Oci(format!("oci://{host}/{path}/demo"));
+    let with_version = |options: ChartPathOptions| ChartPathOptions {
+        version: Some("0.1.0".into()),
+        ..options
+    };
+
+    Home::new()
+        .helm()
+        .await
+        .run(Push {
+            username: Some("robot".into()),
+            password: Some("hunter2".into()),
+            ..pushed(&host, &path)
+        })
+        .await
+        .expect("push");
+
+    let anonymous = Chart::fetch(&helm, &chart, &with_version(plain_http())).await;
+    let fetched = Chart::fetch(&helm, &chart, &with_version(robot())).await;
+
+    assert!(
+        matches!(anonymous, Err(Error::Backend { .. })),
+        "{anonymous:?}"
+    );
+    assert_eq!(
+        fetched.expect("fetch"),
+        Chart::load(signed()).expect("fixture loads")
+    );
+    assert_cleaned_up(&helm, 2);
 }

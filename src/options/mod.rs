@@ -6,6 +6,8 @@
 use std::fmt;
 use std::path::PathBuf;
 
+use crate::command::builder_collections;
+
 /// A secret string: redacted in `Debug`, no `Display`, read with [`Secret::expose`].
 #[derive(Clone, PartialEq, Eq)]
 pub struct Secret(String);
@@ -86,8 +88,23 @@ impl Driver {
 }
 
 /// Settings applied to every command. `None`/`false`/empty means "leave to Helm's default".
-#[derive(Debug, Clone, Default, PartialEq)]
+///
+/// `GlobalOptions::builder()` has one setter per field, like the command builders; the repeated
+/// ones also have a setter for a single item.
+#[derive(Debug, Clone, Default, PartialEq, bon::Builder)]
+#[builder(
+    on(String, into),
+    on(PathBuf, into),
+    on(Secret, into),
+    on(bool, default)
+)]
 pub struct GlobalOptions {
+    /// Flag `--kube-as-group`, repeated.
+    #[builder(field)]
+    pub kube_as_group: Vec<String>,
+    /// Env `HELM_MEMORY_DRIVER_DATA`, a colon-separated list of files for the memory driver.
+    #[builder(field)]
+    pub memory_driver_data: Vec<PathBuf>,
     /// Flag `--kubeconfig`. When unset, helm reads `KUBECONFIG` from the environment, then
     /// `~/.kube/config`, the same resolution as `kubectl` and `kube::Client::try_default`.
     pub kubeconfig: Option<PathBuf>,
@@ -99,8 +116,6 @@ pub struct GlobalOptions {
     pub kube_apiserver: Option<String>,
     /// Flag `--kube-as-user`.
     pub kube_as_user: Option<String>,
-    /// Flag `--kube-as-group`, repeated.
-    pub kube_as_group: Vec<String>,
     /// Flag `--kube-ca-file`.
     pub kube_ca_file: Option<PathBuf>,
     /// Flag `--kube-insecure-skip-tls-verify`.
@@ -141,8 +156,12 @@ pub struct GlobalOptions {
     pub plugins: Option<PathBuf>,
     /// Env `HELM_NO_PLUGINS` (`1` when true).
     pub no_plugins: bool,
-    /// Env `HELM_MEMORY_DRIVER_DATA`, a colon-separated list of files for the memory driver.
-    pub memory_driver_data: Vec<PathBuf>,
+}
+
+builder_collections! {
+    GlobalOptionsBuilder, global_options_builder;
+    vec kube_as_group / add_kube_as_group: String, "repeated flag `--kube-as-group`", "the groups to impersonate";
+    vec memory_driver_data / memory_driver_file: PathBuf, "`HELM_MEMORY_DRIVER_DATA` files", "the files the memory driver loads";
 }
 
 #[cfg(test)]
