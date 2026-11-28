@@ -6,14 +6,13 @@
 //! would produce different schemas. This module is a port of `yaml.v3`'s scanner
 //! (`scannerc.go`), parser (`parserc.go`), node builder (`decode.go`) and tag resolver
 //! (`resolve.go`), which are themselves ports of libyaml. Only the pieces helm-schema reaches are
-//! ported: decoding a stream into the first document's `Node` tree, comments included.
+//! ported: decoding a stream into the first document's [`Node`] tree, comments included.
 //!
 //! Upstream licences: `yaml.v3` is MIT and Apache-2.0 licensed (Copyright 2011-2019 Canonical
 //! Ltd, Copyright 2006-2010 Kirill Simonov for the libyaml parts).
 
 mod block;
 mod comments;
-mod dump;
 mod events;
 mod fetch;
 mod flow;
@@ -31,8 +30,8 @@ mod timestamp;
 mod token;
 mod tree;
 
-pub use dump::dump;
-pub(super) use node::{Doc, Kind};
+pub(super) use node::{Doc, Kind, Node};
+pub(super) use resolve::{Resolved, resolve};
 pub(super) use timestamp::Timestamp;
 
 /// A position in the input, as `yaml.v3` marks it: character index, 0-based line and column.
@@ -51,10 +50,16 @@ pub struct YamlError {
     pub line: usize,
     /// The problem, without the `yaml: line N:` prefix.
     pub message: String,
+    /// Whether the message is printed without the `yaml:` prefix (errors of custom unmarshalers).
+    pub raw: bool,
 }
 
 impl YamlError {
     fn render(&self) -> String {
+        if self.raw {
+            return self.message.clone();
+        }
+
         if self.line == 0 {
             return format!("yaml: {}", self.message);
         }
@@ -72,6 +77,7 @@ impl YamlError {
         Self {
             line,
             message: message.to_owned(),
+            raw: false,
         }
     }
 
@@ -86,6 +92,7 @@ impl YamlError {
         Self {
             line,
             message: message.to_owned(),
+            raw: false,
         }
     }
 
@@ -94,6 +101,16 @@ impl YamlError {
         Self {
             line: 0,
             message: message.to_owned(),
+            raw: false,
+        }
+    }
+
+    /// An error printed verbatim, as a custom unmarshaler's error is.
+    pub(super) fn plain_raw(message: &str) -> Self {
+        Self {
+            line: 0,
+            message: message.to_owned(),
+            raw: true,
         }
     }
 }
