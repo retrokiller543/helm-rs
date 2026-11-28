@@ -21,6 +21,13 @@ pub(in crate::schema::generate) struct Style {
     pub(in crate::schema::generate) flow: bool,
 }
 
+impl Style {
+    /// Whether the scalar was written quoted or as a block scalar.
+    pub(in crate::schema::generate) fn indicates_string(self) -> bool {
+        self.double || self.single || self.literal || self.folded
+    }
+}
+
 /// A node of the YAML tree. Children and alias targets are indexes into [`Doc::nodes`].
 #[derive(Debug, Clone)]
 pub(in crate::schema::generate) struct Node {
