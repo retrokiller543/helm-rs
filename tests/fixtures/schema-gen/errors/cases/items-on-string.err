@@ -1,0 +1,1 @@
+error validating schema of key key: items can only be used with array type, got [string]
