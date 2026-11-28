@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "properties": {
+    "args": {
+      "description": "(list) Extra arguments\nfirst raw line\nsecond raw line",
+      "items": {
+        "required": []
+      },
+      "title": "args",
+      "type": "array"
+    },
+    "explicit": {
+      "default": "yes",
+      "description": "Documented\nand continued here.",
+      "required": [],
+      "title": "Explicit"
+    },
+    "global": {
+      "description": "Global values are values that can be accessed from any chart or subchart by exactly the same name.",
+      "required": [],
+      "title": "global",
+      "type": "object"
+    },
+    "mixed": {
+      "default": 5,
+      "description": "Some prose.\n(string,int) Mixed types",
+      "title": "mixed",
+      "type": "integer"
+    },
+    "replicas": {
+      "default": 1,
+      "description": "(int) Number of replicas",
+      "title": "replicas",
+      "type": "integer"
+    },
+    "repository": {
+      "default": "nginx",
+      "description": "The image repository",
+      "title": "repository",
+      "type": "string"
+    },
+    "tpl": {
+      "default": "{{ .Values.x }}",
+      "description": "(tpl) A template",
+      "title": "tpl",
+      "type": "string"
+    }
+  },
+  "required": [
+    "repository",
+    "replicas",
+    "args",
+    "tpl",
+    "mixed"
+  ],
+  "type": "object"
+}

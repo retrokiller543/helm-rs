@@ -1,13 +1,122 @@
-//! Tests of the annotation reader: the error messages recorded from the real helm-schema 0.24.0
-//! (`tests/fixtures/schema-gen/errors`, see its README) and the annotation model.
+//! Golden tests against the output of the real helm-schema 0.24.0, recorded under
+//! `tests/fixtures/schema-gen/` (see its README).
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::{GenerateError, annotations};
+use serde_json::Value;
+
+use super::{GenerateError, GenerateOptions, SkipField, annotations, generate};
+use crate::chart::Chart;
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/schema-gen")
+}
+
+fn skip_fields(list: &str) -> Vec<SkipField> {
+    list.split(',')
+        .map(|name| match name {
+            "type" => SkipField::Type,
+            "title" => SkipField::Title,
+            "description" => SkipField::Description,
+            "required" => SkipField::Required,
+            "default" => SkipField::Default,
+            "additionalProperties" => SkipField::AdditionalProperties,
+            other => panic!("unknown skip field {other}"),
+        })
+        .collect()
+}
+
+/// Maps the helm-schema flags of an `.args` file onto the options.
+fn options_of(args: &str) -> GenerateOptions {
+    let mut options = GenerateOptions::default();
+    let mut words = args.split_whitespace();
+
+    while let Some(flag) = words.next() {
+        match flag {
+            "--keep-full-comment" => options.keep_full_comment = true,
+            "--dont-strip-helm-docs-prefix" => options.dont_strip_helm_docs_prefix = true,
+            "--dont-add-global" => options.dont_add_global = true,
+            "--skip-auto-generation" => {
+                options.skip_auto_generation = skip_fields(words.next().expect("value"));
+            }
+            other => panic!("unknown flag {other}"),
+        }
+    }
+
+    options
+}
+
+/// Every `(chart, variant, options, expected)` recorded.
+fn cases() -> Vec<(String, String, GenerateOptions, Value)> {
+    let mut out = Vec::new();
+
+    for entry in fs::read_dir(fixtures().join("expected")).expect("expected dir") {
+        let path = entry.expect("entry").path();
+
+        if path.extension().is_none_or(|e| e != "args") {
+            continue;
+        }
+
+        let name = path
+            .file_stem()
+            .and_then(|n| n.to_str())
+            .expect("name")
+            .to_owned();
+        let (chart, variant) = name.split_once('.').expect("chart.variant");
+        let args = fs::read_to_string(&path).expect("args");
+        let expected = fs::read_to_string(path.with_extension("json")).expect("expected json");
+
+        out.push((
+            chart.to_owned(),
+            variant.to_owned(),
+            options_of(&args),
+            serde_json::from_str(&expected).expect("expected is json"),
+        ));
+    }
+
+    out
+}
+
+fn values_of(chart: &str) -> String {
+    fs::read_to_string(fixtures().join(chart).join("values.yaml")).expect("values")
+}
+
+fn load(chart: &str) -> Chart {
+    Chart::load(fixtures().join(chart)).expect("fixture chart loads")
+}
+
+#[test]
+fn output_equals_helm_schema() {
+    let cases = cases();
+
+    assert!(cases.len() >= 8, "the recorded cases are missing");
+
+    for (chart, variant, options, expected) in cases {
+        let actual = generate(&values_of(&chart), &options).expect("generates");
+
+        assert_eq!(actual, expected, "{chart}.{variant}");
+        assert_eq!(
+            serde_json::to_string_pretty(&actual).expect("serialises"),
+            serde_json::to_string_pretty(&expected).expect("serialises"),
+            "{chart}.{variant}: key order"
+        );
+    }
+}
+
+#[test]
+fn generated_schemas_validate_the_chart_values() {
+    for (chart, variant, options, _) in cases() {
+        let mut loaded = load(&chart);
+        let schema = generate(&values_of(&chart), &options).expect("generates");
+
+        loaded.schema_raw = Some(serde_json::to_vec(&schema).expect("serialises"));
+
+        let values = loaded.values.clone();
+
+        crate::schema::validate(&loaded, &values)
+            .unwrap_or_else(|e| panic!("{chart}.{variant}: {e}"));
+    }
 }
 
 /// Go's `%q` escapes in a recorded log message.
@@ -34,20 +143,20 @@ fn errors_read_like_helm_schema() {
                 .expect("err")
                 .trim_end(),
         );
-        let error = annotations(&values, false).expect_err("fails");
+        let error = generate(&values, &GenerateOptions::default()).expect_err("fails");
 
         assert_eq!(error.to_string(), expected, "{}", path.display());
         checked += 1;
     }
 
-    assert!(checked >= 8, "the error cases are missing");
+    assert!(checked >= 10, "the error cases are missing");
 }
 
 #[test]
 fn annotation_errors_name_the_line_inside_the_block() {
     let values =
         "# Some description\n#\n# @schema\n# type: string\n#\n# minLength: x\n# @schema\nkey: a\n";
-    let error = annotations(values, false).expect_err("fails");
+    let error = generate(values, &GenerateOptions::default()).expect_err("fails");
 
     assert!(
         matches!(error, GenerateError::Annotation { line: Some(3), .. }),
