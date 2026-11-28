@@ -1,47 +1,35 @@
 name: Release
 
-# How a release happens (release-plz.toml):
-# - master always holds the latest stable release. A push to master publishes the version in
-#   Cargo.toml to crates.io and creates the `v<version>` tag and GitHub release, unless that version
-#   is already published. Ordinary pushes leave the version alone and publish nothing.
-# - Each release is prepared on a `release/<version>` branch, e.g. `release/0.1.0`. Run this
-#   workflow on that branch with an exact version:
-#   - a pre-release, e.g. `0.1.0-rc.1`, is committed to the branch and published from it at once
-#     as a GitHub pre-release;
-#   - the stable version, e.g. `0.1.0`, is only committed. Merging the branch into master (rebase or
-#     squash) publishes it.
-# - CI's `version` check keeps pre-release versions off master and requires a release branch to
-#   carry a new stable version before it merges.
+# Releases follow release-plz's own flow, as in upwell, plus manual pre-releases:
+# - Every push to master runs `release-plz release-pr`: it opens or updates a release PR that sets
+#   the next version and changelog. The version comes from the conventional commits and from
+#   cargo-semver-checks against the last published version (`semver_check`, release-plz.toml).
+#   Merging that PR publishes the version to crates.io, with the `v<version>` tag and GitHub
+#   release (`release-plz release` publishes whatever version is not on crates.io yet).
+# - A pre-release is cut by running this workflow by hand on master with a label (`rc` by
+#   default). It computes the same version the release PR would propose, `X.Y.Z`, and publishes
+#   `X.Y.Z-<label>.<n>` from a `pre-release/vX.Y.Z-<label>.<n>` branch. master never holds a
+#   pre-release version, so the release PR keeps proposing `X.Y.Z`.
 #
 # Secrets:
-# - CARGO_REGISTRY_TOKEN: crates.io token. The first publish needs it, because trusted publishing
-#   can't create a crate. After that the jobs can switch to trusted publishing (id-token: write,
-#   no token).
-# - RELEASE_PLZ_TOKEN: pushes the version commit to the release branch. A push made with the
-#   built-in GITHUB_TOKEN doesn't trigger CI, so the branch's checks would never run for it. To
-#   create it: GitHub Settings > Developer settings > Personal access tokens > Fine-grained tokens >
-#   Generate new token. Set the resource owner to the account that owns this repository, select
-#   only this repository, and set Repository permissions to Contents: read and write. Then add it
-#   under the repository's Settings > Secrets and variables > Actions > New repository secret.
-#   Fine-grained tokens expire, so renew it before the expiry date.
+# - CARGO_REGISTRY_TOKEN: crates.io token.
+# - RELEASE_PLZ_TOKEN: a fine-grained token for this repository with Contents and Pull requests:
+#   read and write. Pushes and PRs made with the built-in GITHUB_TOKEN don't trigger CI, so the
+#   release PR's checks would never run without it.
 
 on:
   push:
     branches: [master]
   workflow_dispatch:
     inputs:
-      version:
-        description: "Exact version, e.g. 0.1.0-rc.1 (published now) or 0.1.0 (published on merge to master)"
+      pre:
+        description: "Pre-release label: publishes <next version>-<label>.<n>, e.g. 0.2.0-rc.1"
         required: true
+        default: rc
         type: string
 
-# No workflow-level concurrency: a group keeps one pending run and a newer push replaces it, so a
-# queued run for a release merge could be dropped. A run publishes only when its own push changed
-# the version, so parallel runs are safe: an ordinary push that follows a release merge closely
-# never publishes the release's version with its own contents.
-
 jobs:
-  # Publishes the version on master when this push changed it.
+  # Publishes the version a merged release PR set; does nothing when it is already published.
   release:
     if: github.event_name == 'push' && github.repository_owner == 'retrokiller543'
     runs-on: ubuntu-latest
@@ -53,64 +41,55 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: .github/release/go.mod
-          cache-dependency-path: .github/release/go.sum
-      - name: Build the release helper
-        run: go build -C .github/release -o "$RUNNER_TEMP/release" .
-      - name: Releasable version?
-        id: version
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          version=$("$RUNNER_TEMP/release" version)
-          if ! git show "$BEFORE:Cargo.toml" > "$RUNNER_TEMP/before.toml" 2>/dev/null; then
-            echo "::warning::the commit before this push ($BEFORE) is unknown; not publishing"
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          before=$("$RUNNER_TEMP/release" version "$RUNNER_TEMP/before.toml")
-          if [ "$version" = "$before" ]; then
-            echo "::notice::this push leaves the version at $version; nothing to publish"
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-          elif [ "$version" = 0.0.0 ]; then
-            echo "::notice::never released; the first release is prepared on a release branch"
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-          elif [[ "$version" == *-* ]]; then
-            echo "::error::master holds the pre-release $version; pre-releases are published from release branches"
-            exit 1
-          else
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.version.outputs.publish == 'true'
-        uses: dtolnay/rust-toolchain@stable
-      - if: steps.version.outputs.publish == 'true'
-        uses: release-plz/action@v0.5.148
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: release-plz/action@v0.5.148
         with:
           command: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 
-  # Sets the exact version on a release branch, and publishes it there if it is a pre-release.
-  prepare:
+  # Opens or updates the release PR for the next version.
+  release-pr:
+    if: github.event_name == 'push' && github.repository_owner == 'retrokiller543'
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: release-pr
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: release-plz/action@v0.5.148
+        with:
+          command: release-pr
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASE_PLZ_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  # Publishes the next version as a pre-release, from its own branch.
+  pre-release:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     concurrency:
-      group: release-prepare-${{ github.ref }}
+      group: pre-release
       cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: read # release-plz looks up the PR of the commit
     env:
-      VERSION: ${{ inputs.version }}
+      PRE: ${{ inputs.pre }}
     steps:
-      - name: Only from a release branch
+      - name: Only from master
         run: |
-          if [[ "$GITHUB_REF" != refs/heads/release/* ]]; then
-            echo "::error::run this workflow on a release/<version> branch, not ${GITHUB_REF}"
-            exit 1
+          if [ "$GITHUB_REF" != refs/heads/master ]; then
+            echo "::error::run this workflow on master, not ${GITHUB_REF}"; exit 1
           fi
       - uses: actions/checkout@v4
         with:
@@ -119,75 +98,38 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: taiki-e/install-action@v2
         with:
-          tool: release-plz@0.4.3
+          tool: release-plz@0.4.3,cargo-semver-checks
       - uses: actions/setup-go@v5
         with:
           go-version-file: .github/release/go.mod
           cache-dependency-path: .github/release/go.sum
       - name: Build the release helper
         run: go build -C .github/release -o "$RUNNER_TEMP/release" .
-      - name: Check the version
-        run: |
-          current=$("$RUNNER_TEMP/release" version)
-          semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
-          if ! [[ "$VERSION" =~ $semver ]]; then
-            echo "::error::'$VERSION' is not a version like 0.1.0 or 0.1.0-rc.1"; exit 1
-          fi
-          # release/0.1.0 releases 0.1.0 and its pre-releases only.
-          branch_version=${GITHUB_REF_NAME#release/}
-          if [ "${VERSION%%-*}" != "$branch_version" ]; then
-            echo "::error::$VERSION does not belong on $GITHUB_REF_NAME (expected $branch_version or $branch_version-<pre>)"; exit 1
-          fi
-          # Semver precedence, so 0.1.0-rc.1 < 0.1.0-rc.2 < 0.1.0.
-          if ! "$RUNNER_TEMP/release" newer "$current" "$VERSION"; then
-            echo "::error::$VERSION is not newer than the current version $current"; exit 1
-          fi
-          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
-            echo "::error::tag v$VERSION already exists"; exit 1
-          fi
-      # `update` writes the changelog section for the new commits (under the version it computes),
-      # then `set-version` renames that section and sets Cargo.toml to the exact version.
-      # With no new commits (for example graduating 0.1.0-rc.1 to 0.1.0), `update` writes nothing,
-      # and `set-version` would rename the published section. Add a section and set the version
-      # directly instead.
+      # `update` makes the same choice as the release PR (commits plus the semver check) and writes
+      # that version's changelog section; `set-version` turns both into the pre-release.
       - name: Set the version
+        id: version
         run: |
+          before=$("$RUNNER_TEMP/release" version)
           release-plz update
-          if git diff --quiet -- CHANGELOG.md; then
-            date=$(date -u +%Y-%m-%d)
-            sed -i "0,/^## \[Unreleased\]\$/s//## [Unreleased]\n\n## [$VERSION] - $date\n\nNo changes since the previous release./" CHANGELOG.md
-            sed -i "0,/^version = \".*\"\$/s//version = \"$VERSION\"/" Cargo.toml
-          else
-            release-plz set-version "$VERSION"
+          stable=$("$RUNNER_TEMP/release" version)
+          if [ "$stable" = "$before" ]; then
+            echo "::error::nothing to release since $before"; exit 1
           fi
-          set_to=$("$RUNNER_TEMP/release" version)
-          if [ "$set_to" != "$VERSION" ]; then
-            echo "::error::Cargo.toml holds $set_to after setting $VERSION"; exit 1
-          fi
-          # A stable version's section only has the commits since its last pre-release. Copy in
-          # what its pre-releases carried; their own sections stay as history.
-          if [[ "$VERSION" != *-* ]]; then
-            "$RUNNER_TEMP/release" fold-changelog CHANGELOG.md "$VERSION"
-          fi
+          version=$("$RUNNER_TEMP/release" next-pre "$stable" "$PRE" $(git tag -l "v$stable-$PRE.*"))
+          release-plz set-version "$version"
           cargo update --workspace
-      - name: Commit to the release branch
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Commit to the pre-release branch
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "chore: release v$VERSION"
-          git push origin "HEAD:$GITHUB_REF_NAME"
-      - name: Pre-release?
-        id: pre
-        run: |
-          if [[ "$VERSION" == *-* ]]; then
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::$VERSION is committed; merging $GITHUB_REF_NAME into master publishes it"
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.pre.outputs.publish == 'true'
-        uses: release-plz/action@v0.5.148
+          git switch -c "pre-release/v$VERSION"
+          git commit -am "chore: release v$VERSION"
+          git push origin "pre-release/v$VERSION"
+      - uses: release-plz/action@v0.5.148
         with:
           command: release
         env:

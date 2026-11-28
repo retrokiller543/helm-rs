@@ -16,9 +16,8 @@ env:
   HELM_VERSION: v4.3.0
 
 jobs:
-  # master always holds the latest stable release (release.yaml), so no pre-release version reaches
-  # it. A release branch keeps master's version until the Release workflow sets one; once it
-  # differs, it must be the branch's version and not yet released.
+  # master never holds a pre-release version: pre-releases are published from their own branches
+  # (release.yaml).
   version:
     if: github.event_name == 'pull_request' && github.base_ref == 'master'
     runs-on: ubuntu-latest
@@ -30,28 +29,11 @@ jobs:
           cache-dependency-path: .github/release/go.sum
       - name: Build the release helper
         run: go build -C .github/release -o "$RUNNER_TEMP/release" .
-      - name: Check the version
-        env:
-          HEAD_REF: ${{ github.head_ref }}
+      - name: No pre-release on master
         run: |
           version=$("$RUNNER_TEMP/release" version)
           if [[ "$version" == *-* ]]; then
             echo "::error::$version is a pre-release; master only holds stable versions"; exit 1
-          fi
-          if [[ "$HEAD_REF" == release/* ]]; then
-            wanted=${HEAD_REF#release/}
-            git fetch --quiet --depth=1 origin master
-            git show FETCH_HEAD:Cargo.toml > "$RUNNER_TEMP/master.toml"
-            if [ "$version" = "$("$RUNNER_TEMP/release" version "$RUNNER_TEMP/master.toml")" ]; then
-              echo "::notice::$HEAD_REF still has master's version $version; merging publishes nothing until the Release workflow sets $wanted"
-              exit 0
-            fi
-            if [ "$version" != "$wanted" ]; then
-              echo "::error::the version is $version; run the Release workflow on $HEAD_REF with $wanted before merging"; exit 1
-            fi
-            if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
-              echo "::error::v$version is already released"; exit 1
-            fi
           fi
 
   # The Release workflow's helper (.github/release).
