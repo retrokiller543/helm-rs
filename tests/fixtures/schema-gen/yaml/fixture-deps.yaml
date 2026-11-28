@@ -1,0 +1,11 @@
+# @schema
+# type: string
+# @schema
+host: example.com
+# @schema
+# type: string
+# description: set by the parent
+# @schema
+shared: parent
+database:
+  user: root

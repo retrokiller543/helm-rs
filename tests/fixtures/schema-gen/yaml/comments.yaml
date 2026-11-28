@@ -1,0 +1,14 @@
+head
+# top
+
+# first
+a: 1 # line
+# foot
+
+# second
+# more
+b:
+  # inner
+  c: 2
+  # trailing
+# end
