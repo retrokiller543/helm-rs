@@ -14,7 +14,7 @@ use super::yaml;
 
 const SCHEMA_PREFIX: &str = "# @schema";
 const ROOT_PREFIX: &str = "# @schema.root";
-const WS: &str = r"[\t\n\f\r ]";
+pub(super) const WS: &str = r"[\t\n\f\r ]";
 
 static TAGS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(&format!(

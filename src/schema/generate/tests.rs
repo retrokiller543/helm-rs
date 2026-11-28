@@ -35,6 +35,8 @@ fn options_of(args: &str) -> GenerateOptions {
     while let Some(flag) = words.next() {
         match flag {
             "--keep-full-comment" => options.keep_full_comment = true,
+            "--uncomment" => options.uncomment = true,
+            "--helm-docs-compatibility-mode" => options.helm_docs_compatibility_mode = true,
             "--dont-strip-helm-docs-prefix" => options.dont_strip_helm_docs_prefix = true,
             "--dont-add-global" => options.dont_add_global = true,
             "--skip-auto-generation" => {
@@ -78,22 +80,38 @@ fn cases() -> Vec<(String, String, GenerateOptions, Value)> {
     out
 }
 
-fn values_of(chart: &str) -> String {
-    fs::read_to_string(fixtures().join(chart).join("values.yaml")).expect("values")
-}
-
 fn load(chart: &str) -> Chart {
     Chart::load(fixtures().join(chart)).expect("fixture chart loads")
+}
+
+/// The values and the options of a chart, with the chart's files for relative `$ref`s.
+fn inputs(chart: &Chart, options: &GenerateOptions) -> (String, GenerateOptions) {
+    let values = String::from_utf8_lossy(chart.values_raw.as_deref().expect("values")).into_owned();
+    let mut options = options.clone();
+
+    options.files = chart
+        .files
+        .iter()
+        .map(|f| {
+            (
+                f.name.clone(),
+                String::from_utf8_lossy(&f.data).into_owned(),
+            )
+        })
+        .collect();
+
+    (values, options)
 }
 
 #[test]
 fn output_equals_helm_schema() {
     let cases = cases();
 
-    assert!(cases.len() >= 8, "the recorded cases are missing");
+    assert!(cases.len() >= 13, "the recorded cases are missing");
 
     for (chart, variant, options, expected) in cases {
-        let actual = generate(&values_of(&chart), &options).expect("generates");
+        let (values, options) = inputs(&load(&chart), &options);
+        let actual = generate(&values, &options).expect("generates");
 
         assert_eq!(actual, expected, "{chart}.{variant}");
         assert_eq!(
@@ -104,11 +122,18 @@ fn output_equals_helm_schema() {
     }
 }
 
+/// `--uncomment` schemas require keys that are only commented out, and the `refs` chart points at a
+/// remote schema that validation cannot fetch, so both are skipped.
 #[test]
 fn generated_schemas_validate_the_chart_values() {
     for (chart, variant, options, _) in cases() {
+        if options.uncomment || chart == "refs" {
+            continue;
+        }
+
         let mut loaded = load(&chart);
-        let schema = generate(&values_of(&chart), &options).expect("generates");
+        let (values, options) = inputs(&loaded, &options);
+        let schema = generate(&values, &options).expect("generates");
 
         loaded.schema_raw = Some(serde_json::to_vec(&schema).expect("serialises"));
 

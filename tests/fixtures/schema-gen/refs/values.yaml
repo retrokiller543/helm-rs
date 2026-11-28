@@ -1,0 +1,31 @@
+# @schema
+# $ref: schemas/limits.json
+# @schema
+resources:
+  cpu: 1
+
+# @schema
+# $ref: schemas/common.json#/definitions/port
+# @schema
+port: 80
+
+# @schema
+# $ref: schemas/common.json#/properties/name
+# @schema
+name: demo
+
+# @schema
+# $ref: https://example.com/schemas/remote.json
+# @schema
+remote: {}
+
+# @schema
+# type: object
+# patternProperties:
+#   "^svc-":
+#     $ref: schemas/limits.json
+# @schema
+services:
+  svc-a:
+    cpu: 1
+  other: 1
