@@ -23,10 +23,15 @@ name: Release
 # - CARGO_REGISTRY_TOKEN: crates.io token. The first publish needs it, because trusted publishing
 #   can't create a crate. After that the job can switch to trusted publishing (id-token: write,
 #   no token).
-# - RELEASE_PLZ_TOKEN (optional): a fine-grained PAT or GitHub App token with contents and
-#   pull-requests write. PRs opened with the built-in GITHUB_TOKEN don't trigger CI, so their
-#   checks never report. Without it, the release PRs still open, but CI must be started by hand
-#   (close and reopen the PR).
+# - RELEASE_PLZ_TOKEN (optional): opens the release PRs as a user instead of the built-in
+#   GITHUB_TOKEN, whose PRs don't trigger CI, so their checks never report. Without it the release
+#   PRs still open, but CI must be started by hand (close and reopen the PR). To create it:
+#   GitHub Settings > Developer settings > Personal access tokens > Fine-grained tokens >
+#   Generate new token. Set the resource owner to the account that owns this repository, select
+#   only this repository, and set Repository permissions to Contents: read and write, Pull
+#   requests: read and write and Issues: read and write (Issues is for the `manual-release`
+#   label). Then add it under the repository's Settings > Secrets and variables > Actions >
+#   New repository secret. Fine-grained tokens expire, so renew it before the expiry date.
 # Also enable "Allow GitHub Actions to create and approve pull requests" in the Actions settings.
 
 on:
