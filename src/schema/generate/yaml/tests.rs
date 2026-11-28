@@ -2,8 +2,7 @@
 
 use serde_json::{Value, json};
 
-use super::node::Style;
-use super::{Doc, Kind, parse};
+use super::{Doc, Kind, Style, parse};
 
 fn style_bits(style: Style) -> u32 {
     u32::from(style.tagged)

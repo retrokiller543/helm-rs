@@ -1,0 +1,8 @@
+# Some description
+#
+# @schema
+# type: string
+#
+# minLength: x
+# @schema
+key: a
