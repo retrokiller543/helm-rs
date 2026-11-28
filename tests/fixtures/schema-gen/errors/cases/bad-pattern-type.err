@@ -1,0 +1,1 @@
+error validating schema of key key: pattern can only be used with string type, got [integer]

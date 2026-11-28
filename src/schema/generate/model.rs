@@ -82,3 +82,23 @@ pub(super) struct Schema {
     pub(super) custom: BTreeMap<String, Value>,
     pub(super) has_data: bool,
 }
+
+impl Schema {
+    /// The string keyword `name` from [`SIMPLE`], empty when unset.
+    pub(super) fn str_of(&self, name: &str) -> &str {
+        self.simple
+            .get(name)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+    }
+
+    /// The float keyword `name`, when set.
+    pub(super) fn float_of(&self, name: &str) -> Option<f64> {
+        self.simple.get(name).and_then(Value::as_f64)
+    }
+
+    /// The integer keyword `name`, when set.
+    pub(super) fn int_of(&self, name: &str) -> Option<i64> {
+        self.simple.get(name).and_then(Value::as_i64)
+    }
+}

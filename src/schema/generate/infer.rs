@@ -130,6 +130,9 @@ impl<'a> Walker<'a> {
 
             if root.has_data {
                 Self::apply_root(&mut schema, &root);
+                root.validate().map_err(|m| {
+                    GenerateError::schema(format!("error validating root schema {from_doc}"), m)
+                })?;
             }
         }
 
@@ -187,6 +190,8 @@ impl<'a> Walker<'a> {
 
         if root.has_data {
             Self::apply_root(&mut schema, &root);
+            root.validate()
+                .map_err(|m| GenerateError::schema("error validating root schema".to_owned(), m))?;
             self.doc.nodes[first].head_comment = remaining;
         }
 
@@ -273,7 +278,11 @@ impl<'a> Walker<'a> {
             schema.const_was_set = true;
         }
 
-        if !schema.has_data && !self.skips(SkipField::Type) {
+        if schema.has_data {
+            schema.validate().map_err(|m| {
+                GenerateError::schema(format!("error validating schema of key {key}"), m)
+            })?;
+        } else if !self.skips(SkipField::Type) {
             schema.types = type_from_tag(&self.doc.nodes[value_id].tag).map_err(|m| {
                 GenerateError::schema(format!("error inferring type for key {key}"), m)
             })?;

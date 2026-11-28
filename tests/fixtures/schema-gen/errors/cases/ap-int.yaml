@@ -1,0 +1,6 @@
+# @schema
+# type: object
+# additionalProperties: 5
+# @schema
+key:
+  a: 1

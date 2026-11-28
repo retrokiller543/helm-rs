@@ -1,0 +1,6 @@
+# @schema
+# type: integer
+# minimum: 5
+# maximum: 1
+# @schema
+key: 3

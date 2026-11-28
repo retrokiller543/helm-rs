@@ -1,0 +1,1 @@
+error validating schema of key key: additionalProperties must be a boolean or schema, got int
