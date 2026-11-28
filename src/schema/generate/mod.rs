@@ -32,6 +32,7 @@ mod schema_decode;
 mod schema_value;
 mod tree_ops;
 mod types;
+mod validate;
 mod yaml;
 
 use jsonschema::{Draft, Retrieve, Uri};

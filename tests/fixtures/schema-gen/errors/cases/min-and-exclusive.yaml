@@ -1,0 +1,6 @@
+# @schema
+# type: number
+# minimum: 1
+# exclusiveMinimum: 0
+# @schema
+key: 1

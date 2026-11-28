@@ -1,0 +1,5 @@
+# @schema
+# type: string
+# minimum: 1
+# @schema
+key: a
