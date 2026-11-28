@@ -165,6 +165,11 @@ jobs:
           if [ "$set_to" != "$VERSION" ]; then
             echo "::error::Cargo.toml holds $set_to after setting $VERSION"; exit 1
           fi
+          # A stable version's section only has the commits since its last pre-release. Copy in
+          # what its pre-releases carried; their own sections stay as history.
+          if [[ "$VERSION" != *-* ]]; then
+            python3 -I .github/scripts/fold_rc_changelog.py CHANGELOG.md "$VERSION"
+          fi
           cargo update --workspace
       - name: Commit to the release branch
         run: |

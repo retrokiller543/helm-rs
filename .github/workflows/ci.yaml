@@ -41,6 +41,13 @@ jobs:
             fi
           fi
 
+  # The Release workflow's helper scripts.
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s .github/scripts -v
+
   fmt:
     runs-on: ubuntu-latest
     steps:
