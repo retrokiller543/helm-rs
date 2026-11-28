@@ -1,0 +1,25 @@
+apiVersion: v2
+name: deps
+version: 1.0.0
+description: Parent chart
+dependencies:
+  - name: db
+    version: ">=1.0.0 <2.0.0"
+    repository: file://charts/db
+    alias: database
+    condition: database.enabled
+  - name: cache
+    version: ~0.2.0
+    repository: file://charts/cache
+    condition: cache.enabled,cacheEnabled
+  - name: queue
+    version: "^3"
+    repository: file://charts/queue
+    condition: queueEnabled
+    import-values:
+      - defaults
+      - child: exports.data
+        parent: imported.data
+  - name: lib
+    version: "*"
+    repository: file://charts/lib

@@ -1,0 +1,18 @@
+# @schema.root
+# definitions:
+#   size:
+#     type: integer
+# @schema.root
+# @schema
+# $ref: "#/definitions/size"
+# @schema
+limit: 10
+exports:
+  defaults:
+    retries: 3
+    mode: fast
+  data:
+    path: /data
+    extra:
+      flag: true
+shared: queue
