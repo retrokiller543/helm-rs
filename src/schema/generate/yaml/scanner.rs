@@ -46,6 +46,12 @@ impl Parser {
         self.c(0) == byte && self.c(1) == byte && self.c(2) == byte && self.is_blankz(3)
     }
 
+    pub(super) fn is_alpha(&self, offset: usize) -> bool {
+        let b = self.c(offset);
+
+        b.is_ascii_alphanumeric() || b == b'_' || b == b'-'
+    }
+
     /// The width in bytes of the character starting with `b`.
     pub(super) fn width(b: u8) -> usize {
         match b {
@@ -171,6 +177,10 @@ impl Parser {
             return self.fetch_stream_end();
         }
 
+        if self.mark.column == 0 && self.c(0) == b'%' {
+            return self.fetch_directive();
+        }
+
         if self.mark.column == 0 && self.document_indicator(b'-') {
             return self.fetch_document_indicator(TokenType::DocumentStart);
         }
@@ -216,6 +226,13 @@ impl Parser {
             b'-' if self.is_blankz(1) => self.fetch_block_entry(),
             b'?' if flow || self.is_blankz(1) => self.fetch_key(),
             b':' if flow || self.is_blankz(1) => self.fetch_value(),
+            b'*' => self.fetch_anchor(TokenType::Alias),
+            b'&' => self.fetch_anchor(TokenType::Anchor),
+            b'!' => self.fetch_tag(),
+            b'|' if !flow => self.fetch_block_scalar(true),
+            b'>' if !flow => self.fetch_block_scalar(false),
+            b'\'' => self.fetch_flow_scalar(true),
+            b'"' => self.fetch_flow_scalar(false),
             _ => {
                 let indicator = self.is_blankz(0)
                     || matches!(
