@@ -188,13 +188,13 @@ fn chart_schema(
     }
 
     let bound = deps::bind(chart, &options.dependencies_filter)?;
-    let mut child_patches = deps::condition_patches(&bound, &options.dependencies_filter);
+    let child_patches = deps::condition_patches(&bound, &options.dependencies_filter);
 
     for entry in &bound {
         let Some(index) = entry.child else { continue };
         let child = &chart.dependencies[index];
-        let patches = child_patches.remove(&index).unwrap_or_default();
-        let mut child_schema = chart_schema(child, options, &patches, true)?;
+        let patches = child_patches.get(&index).map_or(&[][..], Vec::as_slice);
+        let mut child_schema = chart_schema(child, options, patches, true)?;
 
         child_schema.hoist_definitions();
         deps::merge_dependency(&mut schema, entry.dep, child, child_schema);

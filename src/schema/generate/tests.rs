@@ -118,7 +118,7 @@ fn output_equals_helm_schema() {
 #[test]
 fn single_file_generation_matches_for_charts_without_dependencies() {
     for (chart, variant, options, expected) in cases() {
-        if chart == "deps" || chart == "refs" {
+        if fixtures().join(&chart).join("charts").exists() || chart == "refs" {
             continue;
         }
 
