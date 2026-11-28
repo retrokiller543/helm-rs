@@ -9,7 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0] - 2026-11-28
 
-No changes since the previous release.
+The first stable release. It is 0.1.0-rc.1 unchanged; this section summarises it.
+
+### Added
+
+- Typed Rust API over the Helm 4 CLI: the release, repo, registry, search, plugin, pull, push, show, verify, dependency, template, lint, package and create commands, each with a derived `bon` builder (whole and per-item setters for collections).
+- Native readers: charts (with values validated against their schemas), release records, rendered manifests and the repository index; Masterminds-compatible versions and constraints.
+- `Chart::fetch` from any chart location, and a `GlobalOptions` builder ([#1](https://github.com/retrokiller543/helm-rs/pull/1)).
+- *(manifest)* Native manifest diff mirroring helm-diff v3.15.15, with pluggable secret masking ([#2](https://github.com/retrokiller543/helm-rs/pull/2)).
+- *(schema)* Native `values.schema.json` generation compatible with helm-schema 0.24.0: a yaml.v3 port, helm-schema annotations, annotation value checks, helm-docs comments, `--uncomment`, `$ref`s and subchart dependencies ([#4](https://github.com/retrokiller543/helm-rs/pull/4)–[#13](https://github.com/retrokiller543/helm-rs/pull/13)).
+
+### Fixed
+
+- *(schema)* Excessive aliasing is refused, and `<<` merge keys are merged in inference ([#17](https://github.com/retrokiller543/helm-rs/pull/17)).
+- *(cli)* helm inherits `KUBECONFIG`, so it targets the same cluster as kube clients.
 
 ## [0.1.0-rc.1](https://github.com/retrokiller543/helm-rs/releases/tag/v0.1.0-rc.1) - 2026-11-28
 
