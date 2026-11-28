@@ -27,7 +27,7 @@ jobs:
         env:
           HEAD_REF: ${{ github.head_ref }}
         run: |
-          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          version=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["version"])' Cargo.toml)
           if [[ "$version" == *-* ]]; then
             echo "::error::$version is a pre-release; master only holds stable versions"; exit 1
           fi

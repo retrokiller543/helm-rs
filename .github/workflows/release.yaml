@@ -36,11 +36,12 @@ on:
         type: string
 
 # No workflow-level concurrency: a group keeps one pending run and a newer push replaces it, so a
-# queued run for a release merge could be dropped. Each run only publishes the version of its own
-# commit, so parallel runs are safe.
+# queued run for a release merge could be dropped. A run publishes only when its own push changed
+# the version, so parallel runs are safe: an ordinary push that follows a release merge closely
+# never publishes the release's version with its own contents.
 
 jobs:
-  # Publishes the version on master if it isn't on crates.io yet.
+  # Publishes the version on master when this push changed it.
   release:
     if: github.event_name == 'push' && github.repository_owner == 'retrokiller543'
     runs-on: ubuntu-latest
@@ -54,9 +55,21 @@ jobs:
           persist-credentials: false
       - name: Releasable version?
         id: version
+        env:
+          BEFORE: ${{ github.event.before }}
         run: |
-          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
-          if [ "$version" = 0.0.0 ]; then
+          read_version='import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["version"])'
+          version=$(python3 -c "$read_version" Cargo.toml)
+          if ! git show "$BEFORE:Cargo.toml" > "$RUNNER_TEMP/before.toml" 2>/dev/null; then
+            echo "::warning::the commit before this push ($BEFORE) is unknown; not publishing"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          before=$(python3 -c "$read_version" "$RUNNER_TEMP/before.toml")
+          if [ "$version" = "$before" ]; then
+            echo "::notice::this push leaves the version at $version; nothing to publish"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          elif [ "$version" = 0.0.0 ]; then
             echo "::notice::never released; the first release is prepared on a release branch"
             echo "publish=false" >> "$GITHUB_OUTPUT"
           elif [[ "$version" == *-* ]]; then
@@ -104,7 +117,7 @@ jobs:
           tool: release-plz@0.4.3
       - name: Check the version
         run: |
-          current=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          current=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["version"])' Cargo.toml)
           semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
           if ! [[ "$VERSION" =~ $semver ]]; then
             echo "::error::'$VERSION' is not a version like 0.1.0 or 0.1.0-rc.1"; exit 1
@@ -147,6 +160,10 @@ jobs:
             sed -i "0,/^version = \".*\"\$/s//version = \"$VERSION\"/" Cargo.toml
           else
             release-plz set-version "$VERSION"
+          fi
+          set_to=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["version"])' Cargo.toml)
+          if [ "$set_to" != "$VERSION" ]; then
+            echo "::error::Cargo.toml holds $set_to after setting $VERSION"; exit 1
           fi
           cargo update --workspace
       - name: Commit to the release branch
