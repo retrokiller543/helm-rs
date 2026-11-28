@@ -1,0 +1,6 @@
+apiVersion: v2
+name: diffdemo
+description: A chart whose renderings differ in every way the manifest diff reports.
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
