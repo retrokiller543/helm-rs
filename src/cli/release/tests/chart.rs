@@ -37,7 +37,7 @@ fn in_memory_values_reach_helm_through_a_private_file() {
 
     command.values = Values::new().json(json!({"password": "s3cret"}));
 
-    let inv = built(&command);
+    let inv = invocation(&command);
     let args = argv(&command);
     let path = inv
         .args

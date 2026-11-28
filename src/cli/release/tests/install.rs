@@ -193,7 +193,7 @@ fn install_flags_map_to_argv() {
     let mut table = Vec::from(chart_path_rows!(Install));
 
     table.extend(shared_rows!(Install));
-    table.extend::<[Row<Install>; 4]>([
+    table.extend::<[FlagRow<Install>; 4]>([
         ("replace", |c| c.replace = true, &["--replace"]),
         (
             "server-side on",
@@ -224,7 +224,7 @@ fn install_flags_map_to_argv() {
         ),
     ]);
 
-    check_rows(
+    check_flags(
         &install(),
         &["install", "web", "repo/web"],
         &["-o", "json"],
@@ -278,7 +278,7 @@ fn upgrade_flags_map_to_argv() {
     let mut table = Vec::from(chart_path_rows!(Upgrade));
 
     table.extend(shared_rows!(Upgrade));
-    table.extend::<[Row<Upgrade>; 10]>([
+    table.extend::<[FlagRow<Upgrade>; 10]>([
         (
             "cleanup-on-fail",
             |c| c.cleanup_on_fail = true,
@@ -330,7 +330,7 @@ fn upgrade_flags_map_to_argv() {
         ),
     ]);
 
-    check_rows(
+    check_flags(
         &upgrade(),
         &["upgrade", "web", "repo/web"],
         &["-o", "json"],

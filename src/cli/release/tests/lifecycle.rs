@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn rollback_flags_map_to_argv() {
-    let table: [Row<Rollback>; 14] = [
+    let table: [FlagRow<Rollback>; 14] = [
         ("none", |_| {}, &[]),
         ("revision", |c| c.revision = Some(Revision(3)), &[]),
         (
@@ -66,13 +66,13 @@ fn rollback_flags_map_to_argv() {
         ),
     ];
 
-    check_rows(
+    check_flags(
         &Rollback::new("web"),
         &["rollback", "web"],
         &[],
         &table[..1],
     );
-    check_rows(
+    check_flags(
         &Rollback::new("web"),
         &["rollback", "web"],
         &[],
@@ -89,7 +89,7 @@ fn rollback_flags_map_to_argv() {
 
 #[test]
 fn uninstall_flags_map_to_argv() {
-    let table: [Row<Uninstall>; 11] = [
+    let table: [FlagRow<Uninstall>; 11] = [
         ("none", |_| {}, &[]),
         ("more releases", |c| c.releases.push("other".into()), &[]),
         (
@@ -134,13 +134,13 @@ fn uninstall_flags_map_to_argv() {
         ),
     ];
 
-    check_rows(
+    check_flags(
         &Uninstall::new("web"),
         &["uninstall", "web"],
         &[],
         &table[..1],
     );
-    check_rows(
+    check_flags(
         &Uninstall::new("web"),
         &["uninstall", "web"],
         &[],

@@ -44,4 +44,26 @@ used). `-o json` where the command has it:
   ../../manifest/demo-chart-values.yaml --dry-run=client -o json` (empty memory store; the demo
   chart, unchanged from before)
 
+## `get-metadata-deps.json`
+
+`helm get metadata deps -o json` on kind, in a temporary `helm-rs-deps-*` namespace deleted
+afterwards, for a `parent` chart (version `0.2.0`, appVersion `2.0.0`, empty values) whose
+`Chart.yaml` depends on a copy of `chart/` at `../probe`:
+
+```yaml
+dependencies:
+  - name: probe
+    version: 0.1.0
+    repository: file://../probe
+    alias: inner
+    condition: inner.enabled
+    tags: [backend]
+    import-values:
+      - child: message
+        parent: imported
+```
+
+Run after `helm dependency build`, then `helm install deps . -n <ns> --create-namespace --wait`.
+Helm reports the dependency under its alias as `name`.
+
 Times carry the capture machine's clock; `test.txt` records the moment it was captured.

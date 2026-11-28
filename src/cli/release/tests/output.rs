@@ -75,6 +75,35 @@ fn list_output_parses_string_revisions_and_go_times() {
 }
 
 #[test]
+fn get_metadata_lists_the_dependencies_under_their_alias() {
+    let metadata = GetMetadata::new("deps")
+        .parse(fixture("get-metadata-deps.json"))
+        .expect("metadata");
+    let [dependency] = metadata.dependencies.as_slice() else {
+        panic!("one dependency: {:?}", metadata.dependencies);
+    };
+
+    assert_eq!(metadata.chart, "parent");
+    assert_eq!(metadata.labels["owner"], "helm");
+    assert_eq!(metadata.labels["status"], "deployed");
+    assert_eq!(
+        metadata.deployed_at.expect("time").to_string(),
+        "2026-11-28T06:21:09Z"
+    );
+    assert_eq!(dependency.name, "inner");
+    assert_eq!(dependency.alias, "inner");
+    assert_eq!(dependency.version, "0.1.0");
+    assert_eq!(dependency.repository, "file://../probe");
+    assert_eq!(dependency.condition, "inner.enabled");
+    assert_eq!(dependency.tags, ["backend"]);
+    assert!(dependency.enabled);
+    assert_eq!(
+        dependency.import_values,
+        [json!({"child": "message", "parent": "imported"})]
+    );
+}
+
+#[test]
 fn get_outputs_are_typed() {
     let metadata = GetMetadata::new("myrel")
         .parse(fixture("get-metadata.json"))
