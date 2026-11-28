@@ -12,7 +12,9 @@ use super::comments::{
 };
 use super::decode::Decoder;
 use super::error::{GenerateError, Result};
+use super::helm_docs::{helm_docs_types, parse_helm_docs};
 use super::model::Schema;
+use super::refs::handle_refs;
 use super::types::{cast_by_type, type_from_tag};
 use super::yaml::{Doc, Kind, YamlError};
 use super::{GenerateOptions, SkipField};
@@ -24,15 +26,21 @@ const GLOBAL_DESCRIPTION: &str = "Global values are values that can be accessed 
 pub(super) struct Walker<'a> {
     doc: Doc,
     options: &'a GenerateOptions,
+    files: &'a BTreeMap<String, String>,
     active: Vec<usize>,
 }
 
 impl<'a> Walker<'a> {
     /// A walker over `doc`.
-    pub(super) fn new(doc: Doc, options: &'a GenerateOptions) -> Self {
+    pub(super) fn new(
+        doc: Doc,
+        options: &'a GenerateOptions,
+        files: &'a BTreeMap<String, String>,
+    ) -> Self {
         Self {
             doc,
             options,
+            files,
             active: Vec::new(),
         }
     }
@@ -41,7 +49,11 @@ impl<'a> Walker<'a> {
         self.options.skip_auto_generation.contains(&field)
     }
 
-    fn apply_root(target: &mut Schema, source: &Schema) {
+    fn apply_root(
+        &self,
+        target: &mut Schema,
+        source: &mut Schema,
+    ) -> std::result::Result<(), String> {
         if !source.title.is_empty() {
             target.title.clone_from(&source.title);
         }
@@ -51,6 +63,7 @@ impl<'a> Walker<'a> {
         }
 
         if !source.reference.is_empty() {
+            handle_refs(source, self.files)?;
             target.reference.clone_from(&source.reference);
         }
 
@@ -101,6 +114,8 @@ impl<'a> Walker<'a> {
         target
             .custom
             .extend(source.custom.iter().map(|(k, v)| (k.clone(), v.clone())));
+
+        Ok(())
     }
 
     /// The document case: draft-07 header, root annotations, `global` and `additionalProperties`.
@@ -124,12 +139,14 @@ impl<'a> Walker<'a> {
 
         if !comment.is_empty() {
             let from_doc = "from document comment";
-            let (root, _) = root_schema_from_comment(&comment).map_err(|m| {
+            let (mut root, _) = root_schema_from_comment(&comment).map_err(|m| {
                 GenerateError::annotation(format!("error parsing root schema {from_doc}"), m)
             })?;
 
             if root.has_data {
-                Self::apply_root(&mut schema, &root);
+                self.apply_root(&mut schema, &mut root).map_err(|m| {
+                    GenerateError::schema(format!("error applying root schema {from_doc}"), m)
+                })?;
                 root.validate().map_err(|m| {
                     GenerateError::schema(format!("error validating root schema {from_doc}"), m)
                 })?;
@@ -141,7 +158,12 @@ impl<'a> Walker<'a> {
 
         schema.required.strings = required;
         schema.properties = generated.properties.take();
-        Self::apply_root(&mut schema, &generated);
+        self.apply_root(&mut schema, &mut generated).map_err(|m| {
+            GenerateError::schema(
+                "error applying root schema properties from child".to_owned(),
+                m,
+            )
+        })?;
 
         if !self.options.dont_add_global
             && !schema
@@ -183,13 +205,14 @@ impl<'a> Walker<'a> {
         self.active.push(id);
 
         let first = self.doc.nodes[id].content[0];
-        let (root, remaining) = root_schema_from_comment(&self.doc.nodes[first].head_comment)
+        let (mut root, remaining) = root_schema_from_comment(&self.doc.nodes[first].head_comment)
             .map_err(|m| {
-                GenerateError::annotation("error parsing root schema comment".to_owned(), m)
-            })?;
+            GenerateError::annotation("error parsing root schema comment".to_owned(), m)
+        })?;
 
         if root.has_data {
-            Self::apply_root(&mut schema, &root);
+            self.apply_root(&mut schema, &mut root)
+                .map_err(|m| GenerateError::schema("error applying root schema".to_owned(), m))?;
             root.validate()
                 .map_err(|m| GenerateError::schema("error validating root schema".to_owned(), m))?;
             self.doc.nodes[first].head_comment = remaining;
@@ -255,8 +278,41 @@ impl<'a> Walker<'a> {
         let (mut schema, mut description) = schema_from_comment(comment).map_err(|m| {
             GenerateError::annotation(format!("error parsing comment of key {key}"), m)
         })?;
+        if self.options.helm_docs_compatibility_mode {
+            let lines: Vec<&str> = head.split('\n').collect();
+            let docs = parse_helm_docs(&lines);
+
+            if !docs.default.is_empty() {
+                schema.has_data = true;
+                schema.default = Some(Value::String(docs.default));
+            }
+
+            if !docs.description.is_empty() {
+                schema.has_data = true;
+                schema.description = docs.description;
+            }
+
+            if !docs.value_type.is_empty()
+                && let Ok(types) = helm_docs_types(&docs.value_type)
+            {
+                schema.has_data = true;
+                schema.types = types;
+            }
+        }
+
         if !self.options.dont_strip_helm_docs_prefix {
             description = strip_helm_docs(&description);
+        }
+
+        if !schema.reference.is_empty()
+            || schema
+                .pattern_properties
+                .as_ref()
+                .is_some_and(|p| !p.is_empty())
+        {
+            handle_refs(&mut schema, self.files).map_err(|m| {
+                GenerateError::schema(format!("error resolving $ref for key {key}"), m)
+            })?;
         }
 
         if schema.const_from_value {
