@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use super::super::{GenerateOptions, generate};
 
 /// Values with the JSON they stand for: the generated schema must accept its own values.
-const OWN_VALUES: [(&str, &str); 5] = [
+const OWN_VALUES: [(&str, &str); 9] = [
     (
         "maps:\n  - &m {a: 1}\n  - *m\n",
         r#"{"maps": [{"a": 1}, {"a": 1}]}"#,
@@ -22,6 +22,22 @@ const OWN_VALUES: [(&str, &str); 5] = [
     (
         "seqs:\n  - &l [1, 2]\n  - *l\n",
         r#"{"seqs": [[1, 2], [1, 2]]}"#,
+    ),
+    (
+        "base: &base {a: 1}\nderived: {<<: *base, c: 3}\n",
+        r#"{"base": {"a": 1}, "derived": {"a": 1, "c": 3}}"#,
+    ),
+    (
+        "base: &base {a: 1, b: 2}\nderived:\n  <<: *base\n  a: 9\n",
+        r#"{"base": {"a": 1, "b": 2}, "derived": {"a": 9, "b": 2}}"#,
+    ),
+    (
+        "x: &x {a: 1}\ny: &y {a: 2, b: 2}\nz:\n  <<: [*x, *y]\n  c: 3\n",
+        r#"{"x": {"a": 1}, "y": {"a": 2, "b": 2}, "z": {"a": 1, "b": 2, "c": 3}}"#,
+    ),
+    (
+        "base: &base {a: 1}\nlist:\n  - <<: *base\n    c: 3\n",
+        r#"{"base": {"a": 1}, "list": [{"a": 1, "c": 3}]}"#,
     ),
 ];
 
@@ -64,4 +80,26 @@ fn an_alias_that_contains_itself_is_an_error() {
             "{values}"
         );
     }
+}
+
+/// helm-schema types `<<` as a property of the mapping, so its schema requires `<<` and forbids
+/// the merged keys; Helm merges them. A merge of something else is the `yaml.v3` error.
+#[test]
+fn a_merge_key_is_merged_not_a_property() {
+    let schema = generate(
+        "base: &base {a: 1}\nderived: {<<: *base, c: 3}\n",
+        &GenerateOptions::default(),
+    )
+    .expect("generates");
+    let derived = &schema["properties"]["derived"];
+
+    assert_eq!(derived["required"], json!(["c", "a"]));
+    assert!(derived["properties"].get("<<").is_none(), "{schema}");
+
+    let error = generate("d:\n  <<: 5\n", &GenerateOptions::default()).expect_err("fails");
+
+    assert_eq!(
+        error.to_string(),
+        "yaml: map merge requires map or sequence of maps as the value"
+    );
 }

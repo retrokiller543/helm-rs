@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 
+use super::decode::AliasBudget;
 use super::error::{GenerateError, Result};
 use super::yaml::{self, Kind, YamlError};
 use super::{comments, parse_values};
@@ -27,6 +28,7 @@ struct Walk<'a> {
     keep_full_comment: bool,
     path: Vec<String>,
     active: Vec<usize>,
+    budget: AliasBudget,
     out: Vec<Annotation>,
 }
 
@@ -44,6 +46,8 @@ impl Walk<'_> {
         self.active.push(id);
 
         for (index, pair) in node.content.chunks(2).enumerate() {
+            self.budget.tick()?;
+
             let key = &doc.nodes[pair[0]];
             let head = match first_comment {
                 Some(text) if index == 0 => text,
@@ -88,7 +92,16 @@ impl Walk<'_> {
                 .into());
             }
 
+            if target != pair[1] {
+                self.budget.enter_alias();
+            }
+
             self.collect(target, None)?;
+
+            if target != pair[1] {
+                self.budget.leave_alias();
+            }
+
             self.path.pop();
         }
 
@@ -138,6 +151,7 @@ pub fn annotations(values_yaml: &str, keep_full_comment: bool) -> Result<Vec<Ann
         keep_full_comment,
         path: Vec::new(),
         active: Vec::new(),
+        budget: AliasBudget::default(),
         out,
     };
 
