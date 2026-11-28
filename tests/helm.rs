@@ -3,6 +3,7 @@
 mod helm {
     mod chart;
     mod cli;
+    mod diff;
     mod fetch;
     mod home;
     mod manifest;

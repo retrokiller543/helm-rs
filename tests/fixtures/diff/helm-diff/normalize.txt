@@ -1,0 +1,74 @@
+shop, web-credentials, Secret (v1) has changed:
+  apiVersion: v1
+  kind: Secret
+  metadata:
+    name: web-credentials
+  data:
+-   password: '-------- # (11 bytes)'
++   password: '++++++++ # (15 bytes)'
+    token: 'REDACTED # (10 bytes)'
+  type: Opaque
+
+shop, web-hook, ConfigMap (v1) has changed:
+  apiVersion: v1
+  data:
+-   value: first
++   value: second
+  kind: ConfigMap
+  metadata:
+    annotations:
+      helm.sh/hook: pre-upgrade
+    name: web-hook
+
+shop, web-web, Deployment (apps) has changed:
+  apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: web-web
+  spec:
+-   replicas: 1
++   replicas: 3
+    selector:
+      matchLabels:
+        app: web
+    template:
+      metadata:
+        labels:
+          app: web
+          tier: web
++         track: canary
+      spec:
+        containers:
+        - args:
+          - --serve
++         - --verbose
+          image: registry.example.com/web:1.0.0
+          name: web
+
+other, extra-one, ConfigMap (v1) has been removed:
+- apiVersion: v1
+- data:
+-   note: same in both
+- kind: ConfigMap
+- metadata:
+-   name: extra-one
+-   namespace: other
+
+other, extra-two, ConfigMap (v1) has been added:
++ apiVersion: v1
++ data:
++   note: same in both
++ kind: ConfigMap
++ metadata:
++   name: extra-two
++   namespace: other
+
+shop, web-web, Service (v1) has been added:
++ apiVersion: v1
++ kind: Service
++ metadata:
++   name: web-web
++ spec:
++   ports:
++   - port: 80
+

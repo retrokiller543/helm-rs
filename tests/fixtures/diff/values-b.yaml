@@ -1,0 +1,10 @@
+replicas: 3
+args: [--serve, --verbose]
+podLabels: {tier: web, track: canary}
+password: n3w-pa55-longer
+token: tok-3n-one
+extra: {name: extra-two}
+service: {enabled: true}
+keepVolume: false
+hookData: second
+testImage: busybox:1.37
