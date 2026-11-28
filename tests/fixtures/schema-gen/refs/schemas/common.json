@@ -1,0 +1,9 @@
+{
+  "definitions": {
+    "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+    "id": { "type": "string", "pattern": "^[a-z]+$" }
+  },
+  "properties": {
+    "name": { "type": "string", "minLength": 2 }
+  }
+}

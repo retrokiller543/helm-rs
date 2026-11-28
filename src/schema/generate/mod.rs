@@ -4,8 +4,8 @@
 //! value, with the same alphabetical key order.
 //!
 //! The Go files mirrored: `pkg/schema/schema.go` (annotations, inference, validation),
-//! `pkg/schema/definitions.go`. The YAML layer in `yaml` is a port of `gopkg.in/yaml.v3` v3.0.1, so
-//! comment attribution matches the Go tool.
+//! `pkg/schema/definitions.go`, `pkg/util/file.go` (`--uncomment`) and helm-docs v1.14.2
+//! `pkg/helm/comment.go`. The YAML layer in `yaml` is a port of `gopkg.in/yaml.v3` v3.0.1, so comment attribution matches the Go tool.
 //!
 //! The port keeps the shape of the Go code (long state functions, structs of flags), so the
 //! matching pedantic lints are allowed in this module tree.
@@ -25,15 +25,21 @@ mod comments;
 mod decode;
 mod error;
 mod finish;
+mod helm_docs;
 mod infer;
+mod merge_ops;
 mod model;
 mod options;
+mod refs;
 mod schema_decode;
 mod schema_value;
 mod tree_ops;
 mod types;
+mod uncomment;
 mod validate;
 mod yaml;
+
+use std::collections::BTreeMap;
 
 use jsonschema::{Draft, Retrieve, Uri};
 use serde_json::Value;
@@ -54,6 +60,17 @@ impl Retrieve for StubRetriever {
         _uri: &Uri<String>,
     ) -> std::result::Result<Value, Box<dyn std::error::Error + Send + Sync>> {
         Ok(Value::Bool(true))
+    }
+}
+
+/// The text helm-schema reads: `\r\n` becomes `\n`, and `--uncomment` is applied.
+fn prepare(text: &str, options: &GenerateOptions) -> String {
+    let text = text.replace("\r\n", "\n");
+
+    if options.uncomment {
+        uncomment::remove_comments(&text)
+    } else {
+        text
     }
 }
 
@@ -88,11 +105,15 @@ fn parse_values(text: &str) -> Result<yaml::Doc> {
     Ok(doc)
 }
 
-fn values_schema(text: &str, options: &GenerateOptions) -> Result<Schema> {
-    let doc = parse_values(&text.replace("\r\n", "\n"))?;
+fn values_schema(
+    text: &str,
+    options: &GenerateOptions,
+    files: &BTreeMap<String, String>,
+) -> Result<Schema> {
+    let doc = parse_values(&prepare(text, options))?;
     let root = doc.root.expect("parse_values always sets a root");
 
-    Walker::new(doc, options).document(root)
+    Walker::new(doc, options, files).document(root)
 }
 
 /// Hoists definitions, serialises and checks that the result compiles as Draft 7.
@@ -119,7 +140,7 @@ fn finish(mut schema: Schema) -> Result<Value> {
 /// [`GenerateError`] for invalid YAML, a malformed annotation (naming the line inside the
 /// annotation block), an unresolvable `$ref` or an invalid result.
 pub fn generate(values_yaml: &str, options: &GenerateOptions) -> Result<Value> {
-    finish(values_schema(values_yaml, options)?)
+    finish(values_schema(values_yaml, options, &options.files)?)
 }
 
 #[cfg(test)]
