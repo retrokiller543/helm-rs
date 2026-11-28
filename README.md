@@ -74,17 +74,20 @@ Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
 
 ## Releasing
 
-`master` always holds the latest stable release. Each release is prepared on a
-`release/<version>` branch, such as `release/0.1.0`, which collects the work for that version.
+Releases use [release-plz](https://release-plz.dev). Every push to `master` opens or updates a
+release PR with the next version and changelog. The version follows the conventional commits and a
+`cargo-semver-checks` run against the last published version, so a breaking API change can't ship
+as a patch. Merging the release PR publishes that version to crates.io and creates the
+`v<version>` tag and the GitHub release.
 
+- **Release branches:** work to try before it ships collects on a `release/<name>` branch, named
+  after what it brings (`release/chart-digest`), or after its version when that is decided
+  (`release/1.0.0`, for a major release). It merges into `master` like any PR.
 - **Pre-release:** run the *Release* workflow from the Actions tab on the release branch with a
-  version such as `0.1.0-rc.1`. It commits the version and changelog to the branch and publishes
-  that version to crates.io at once, with a `v0.1.0-rc.1` tag and a GitHub pre-release.
-- **Stable:** run the workflow on the release branch with the stable version, such as `0.1.0`. It
-  commits the version and changelog only. Merging the branch into `master` (rebase or squash)
-  publishes it and creates the tag and the GitHub release. The stable version's changelog section
-  also collects the entries of its pre-releases, whose own sections stay as history.
+  label (`rc` by default). It publishes the branch as `<version>-rc.<n>`, such as `0.2.0-rc.1`,
+  from a `pre-release/v0.2.0-rc.1` branch, with a tag and a GitHub pre-release. The version is the
+  branch's own when its name is one, otherwise the one the release PR would propose for it.
+  Neither the release branch nor `master` ever holds a pre-release version.
 
-CI's `version` check keeps pre-release versions off `master`, and holds a release branch back until
-its stable version is set. [`.github/workflows/release.yaml`](.github/workflows/release.yaml) lists the
-secrets the workflow needs.
+[`.github/workflows/release.yaml`](.github/workflows/release.yaml) lists the secrets the workflow
+needs.
