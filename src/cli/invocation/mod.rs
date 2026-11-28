@@ -55,12 +55,29 @@ pub(crate) fn go_duration(duration: Duration) -> String {
     }
 }
 
-/// Parses the JSON stdout of `command` into `T`.
+/// Parses the JSON stdout of `command` into `T`, after the registry lines Helm may print first.
 pub(crate) fn parse_json<T: DeserializeOwned>(command: &'static str, stdout: &str) -> Result<T> {
-    serde_json::from_str(stdout).map_err(|e| Error::Parse {
+    serde_json::from_str(without_registry_lines(stdout)).map_err(|e| Error::Parse {
         command,
         message: e.to_string(),
     })
+}
+
+/// `stdout` without its leading `Pulled: REF` and `Digest: DIGEST` lines. Helm's registry client
+/// prints them to stdout, even with `-o json`, when a command pulls an `oci://` chart
+/// (`pkg/registry/client.go`, Helm v4.3.0), so `helm install -o json oci://..` writes them before
+/// the JSON.
+pub(crate) fn without_registry_lines(stdout: &str) -> &str {
+    let mut rest = stdout.trim_start();
+
+    while rest.starts_with("Pulled: ") || rest.starts_with("Digest: ") {
+        rest = rest
+            .split_once('\n')
+            .map_or("", |(_, after)| after)
+            .trim_start();
+    }
+
+    rest
 }
 
 impl Invocation {

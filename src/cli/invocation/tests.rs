@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use serde_json::json;
 
-use super::{Invocation, go_duration};
+use super::{Invocation, go_duration, without_registry_lines};
 use crate::options::{Color, Driver, GlobalOptions};
 use crate::values::Values;
 
@@ -240,5 +240,26 @@ fn go_durations_use_the_coarsest_exact_unit() {
 
     for (duration, text) in table {
         assert_eq!(go_duration(duration), text);
+    }
+}
+
+#[test]
+fn registry_lines_before_json_are_skipped() {
+    let json = "{\"name\":\"web\"}";
+    let cases = [
+        (json.to_owned(), json),
+        (
+            format!("Pulled: ghcr.io/traefik/helm/traefik:43.0.0\nDigest: sha256:abc\n{json}"),
+            json,
+        ),
+        (
+            format!("\nPulled: r:1\r\nDigest: sha256:abc\r\n{json}\n"),
+            "{\"name\":\"web\"}\n",
+        ),
+        ("Pulled: r:1\nDigest: sha256:abc".to_owned(), ""),
+    ];
+
+    for (stdout, expected) in cases {
+        assert_eq!(without_registry_lines(&stdout), expected, "{stdout:?}");
     }
 }
