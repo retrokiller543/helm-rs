@@ -48,6 +48,24 @@
 //! println!("{}", release.name);
 //! # Ok(()) }
 //! ```
+//!
+//! # Loading charts
+//!
+//! [`Chart::fetch`] loads a chart from wherever it lives: a path natively, a repository, URL or
+//! `oci://` chart through `helm pull` into a temporary directory that is removed afterwards.
+//!
+//! ```no_run
+//! # async fn demo() -> helm_rs::Result<()> {
+//! use helm_rs::command::{ChartPathOptions, ChartRef};
+//! use helm_rs::{Chart, Helm};
+//!
+//! let helm = Helm::detect().await?;
+//! let options = ChartPathOptions::builder().version("1.2.3").build();
+//! let chart = Chart::fetch(&helm, &ChartRef::Repo("charts/web".into()), &options).await?;
+//!
+//! println!("{}", chart.name());
+//! # Ok(()) }
+//! ```
 
 mod error;
 mod go_json;

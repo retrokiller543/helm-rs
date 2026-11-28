@@ -13,6 +13,7 @@
 //! - A leading UTF-8 byte order mark is dropped from every file.
 
 mod digest;
+mod fetch;
 mod ignore;
 mod loader;
 mod metadata;
