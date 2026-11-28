@@ -656,6 +656,7 @@ dependencies = [
  "jsonschema",
  "k8s-openapi",
  "kube",
+ "regex",
  "semver",
  "serde",
  "serde_json",

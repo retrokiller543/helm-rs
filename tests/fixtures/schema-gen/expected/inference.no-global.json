@@ -1,0 +1,407 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "properties": {
+    "alias": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "default": 1,
+          "title": "a",
+          "type": "integer"
+        },
+        "b": {
+          "default": "two",
+          "title": "b",
+          "type": "string"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "title": "alias",
+      "type": "object"
+    },
+    "base": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "default": 1,
+          "title": "a",
+          "type": "integer"
+        },
+        "b": {
+          "default": "two",
+          "title": "b",
+          "type": "string"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "title": "base",
+      "type": "object"
+    },
+    "big": {
+      "default": 12345678901,
+      "title": "big",
+      "type": "integer"
+    },
+    "containers": {
+      "items": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "args": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "required": []
+                },
+                "title": "args",
+                "type": "array"
+              },
+              "image": {
+                "default": "nginx",
+                "title": "image",
+                "type": "string"
+              },
+              "name": {
+                "default": "web",
+                "title": "name",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "image",
+              "args"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "default": "sidecar",
+                "title": "name",
+                "type": "string"
+              },
+              "resources": {
+                "additionalProperties": false,
+                "properties": {
+                  "limits": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "cpu": {
+                        "default": "100m",
+                        "title": "cpu",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "cpu"
+                    ],
+                    "title": "limits",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "limits"
+                ],
+                "title": "resources",
+                "type": "object"
+              }
+            },
+            "required": [
+              "name",
+              "resources"
+            ],
+            "type": "object"
+          }
+        ],
+        "required": []
+      },
+      "title": "containers",
+      "type": "array"
+    },
+    "count": {
+      "default": 3,
+      "title": "count",
+      "type": "integer"
+    },
+    "date": {
+      "default": "2024-01-02",
+      "title": "date",
+      "type": "string"
+    },
+    "derived": {
+      "additionalProperties": false,
+      "properties": {
+        "c": {
+          "default": 3,
+          "title": "c",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "c"
+      ],
+      "title": "derived",
+      "type": "object"
+    },
+    "disabled": {
+      "default": false,
+      "title": "disabled",
+      "type": "boolean"
+    },
+    "empty": {
+      "default": "",
+      "title": "empty",
+      "type": "null"
+    },
+    "emptyList": {
+      "items": {
+        "required": []
+      },
+      "title": "emptyList",
+      "type": "array"
+    },
+    "emptyMap": {
+      "additionalProperties": false,
+      "required": [],
+      "title": "emptyMap",
+      "type": "object"
+    },
+    "enabled": {
+      "default": true,
+      "title": "enabled",
+      "type": "boolean"
+    },
+    "exp": {
+      "default": 1000,
+      "title": "exp",
+      "type": "number"
+    },
+    "folded": {
+      "default": "folded text",
+      "title": "folded",
+      "type": "string"
+    },
+    "global": {
+      "additionalProperties": false,
+      "properties": {
+        "region": {
+          "default": "eu",
+          "title": "region",
+          "type": "string"
+        }
+      },
+      "required": [
+        "region"
+      ],
+      "title": "global",
+      "type": "object"
+    },
+    "hex": {
+      "default": "0x1F",
+      "title": "hex",
+      "type": "integer"
+    },
+    "image": {
+      "additionalProperties": false,
+      "description": "Two line\ndescription.",
+      "properties": {
+        "nested": {
+          "additionalProperties": false,
+          "properties": {
+            "deep": {
+              "additionalProperties": false,
+              "properties": {
+                "deeper": {
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "integer"
+                      }
+                    ],
+                    "required": []
+                  },
+                  "title": "deeper",
+                  "type": "array"
+                }
+              },
+              "required": [
+                "deeper"
+              ],
+              "title": "deep",
+              "type": "object"
+            }
+          },
+          "required": [
+            "deep"
+          ],
+          "title": "nested",
+          "type": "object"
+        },
+        "pullPolicy": {
+          "default": "IfNotPresent",
+          "title": "pullPolicy",
+          "type": "string"
+        },
+        "repository": {
+          "default": "nginx",
+          "title": "repository",
+          "type": "string"
+        },
+        "tag": {
+          "default": "1.25",
+          "title": "tag",
+          "type": "string"
+        }
+      },
+      "required": [
+        "repository",
+        "tag",
+        "pullPolicy",
+        "nested"
+      ],
+      "title": "image",
+      "type": "object"
+    },
+    "key with spaces": {
+      "default": 1,
+      "title": "key with spaces",
+      "type": "integer"
+    },
+    "mixed": {
+      "items": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "required": []
+      },
+      "title": "mixed",
+      "type": "array"
+    },
+    "multi": {
+      "default": "line one\nline two\n",
+      "title": "multi",
+      "type": "string"
+    },
+    "name": {
+      "default": "demo",
+      "description": "The name of the release.\n\nOnly this paragraph is the description.",
+      "title": "name",
+      "type": "string"
+    },
+    "negative": {
+      "default": -7,
+      "title": "negative",
+      "type": "integer"
+    },
+    "nothing": {
+      "default": "null",
+      "title": "nothing",
+      "type": "null"
+    },
+    "ports": {
+      "items": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "integer"
+          }
+        ],
+        "required": []
+      },
+      "title": "ports",
+      "type": "array"
+    },
+    "quoted": {
+      "default": "42",
+      "title": "quoted",
+      "type": "string"
+    },
+    "ratio": {
+      "default": 1.5,
+      "title": "ratio",
+      "type": "number"
+    },
+    "single": {
+      "default": "text",
+      "title": "single",
+      "type": "string"
+    },
+    "stamp": {
+      "default": "2024-01-02T03:04:05Z",
+      "title": "stamp",
+      "type": "string"
+    },
+    "unicode": {
+      "default": "héllo",
+      "title": "unicode",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "empty",
+    "nothing",
+    "enabled",
+    "disabled",
+    "count",
+    "negative",
+    "hex",
+    "big",
+    "ratio",
+    "exp",
+    "quoted",
+    "single",
+    "date",
+    "stamp",
+    "multi",
+    "folded",
+    "image",
+    "emptyMap",
+    "emptyList",
+    "ports",
+    "mixed",
+    "containers",
+    "base",
+    "derived",
+    "alias",
+    "global",
+    "key with spaces",
+    "unicode"
+  ],
+  "type": "object"
+}
