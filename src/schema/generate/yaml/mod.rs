@@ -4,17 +4,22 @@
 //! helm-schema reads descriptions from the comments `yaml.v3` attaches to nodes, infers types
 //! from the tags it resolves, and reports the line numbers it prints, so a different YAML library
 //! would produce different schemas. This module is a port of `yaml.v3`'s scanner
-//! (`scannerc.go`), which is itself a port of libyaml: input becomes tokens, with the comments
-//! around them collected for the parser. The event parser and the node tree are built on top of
-//! this in later layers.
+//! (`scannerc.go`) and parser (`parserc.go`), which are themselves ports of libyaml: input becomes
+//! tokens, and tokens become events with the comments the scanner collected attached to them.
+//! The node tree and tag resolution are built on top of this in a later layer.
 //!
 //! Upstream licences: `yaml.v3` is MIT and Apache-2.0 licensed (Copyright 2011-2019 Canonical
 //! Ltd, Copyright 2006-2010 Kirill Simonov for the libyaml parts).
 
+use std::fmt::Write as _;
+
 mod block;
 mod comments;
+mod events;
 mod fetch;
+mod flow;
 mod keys;
+mod nodes;
 mod parser;
 mod plain;
 mod queue;
@@ -63,6 +68,20 @@ impl YamlError {
         }
     }
 
+    /// A parser error: the line is the 0-based line of the context (or problem) mark.
+    pub(super) fn parser(context: Mark, problem: Mark, message: &str) -> Self {
+        let line = if context.line == 0 {
+            problem.line
+        } else {
+            context.line
+        };
+
+        Self {
+            line,
+            message: message.to_owned(),
+        }
+    }
+
     /// An error without a position.
     pub(super) fn plain(message: &str) -> Self {
         Self {
@@ -72,32 +91,43 @@ impl YamlError {
     }
 }
 
-/// The tokens of `input`, one line per token: its type, position and the text it carries.
+/// The events of the first stream of `input`, one line per event: its type, then the anchor, tag,
+/// value and comments it carries.
 ///
 /// # Errors
-/// The first scanner error, in `yaml.v3`'s words.
-pub fn tokens(input: &str) -> Result<Vec<String>, YamlError> {
+/// The first scanner or parser error, in `yaml.v3`'s words.
+pub fn events(input: &str) -> Result<Vec<String>, YamlError> {
     let mut parser = parser::Parser::new(input)?;
     let mut lines = Vec::new();
 
     loop {
-        let token = parser.peek_token()?;
+        let event = parser.next_event()?;
 
-        lines.push(format!(
-            "{:?} {}:{}-{}:{} value={:?}",
-            token.typ,
-            token.start_mark.line + 1,
-            token.start_mark.column + 1,
-            token.end_mark.line + 1,
-            token.end_mark.column + 1,
-            String::from_utf8_lossy(&token.value),
-        ));
-
-        parser.skip_token();
-
-        if token.typ == token::TokenType::StreamEnd {
+        if event.typ == events::EventType::None {
             return Ok(lines);
         }
+
+        let mut line = format!(
+            "{:?} {}:{}",
+            event.typ,
+            event.start_mark.line + 1,
+            event.start_mark.column + 1
+        );
+
+        for (name, bytes) in [
+            ("anchor", &event.anchor),
+            ("tag", &event.tag),
+            ("value", &event.value),
+            ("head", &event.head_comment),
+            ("line", &event.line_comment),
+            ("foot", &event.foot_comment),
+        ] {
+            if !bytes.is_empty() {
+                let _ = write!(line, " {name}={:?}", String::from_utf8_lossy(bytes));
+            }
+        }
+
+        lines.push(line);
     }
 }
 
