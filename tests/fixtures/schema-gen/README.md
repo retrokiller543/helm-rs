@@ -45,3 +45,22 @@ HELM_SCHEMA=/tmp/helm-schema-bin HELM_SCHEMA_SRC=/tmp/helm-schema tests/fixtures
 - Mappings with non-string keys inside annotation values fail while decoding, where Go fails when
   serialising.
 - Type-error texts for exotic annotation shapes follow `yaml.v3` but are best effort.
+
+## Deliberate differences
+
+The rule is to mirror helm-schema exactly, except that a library never crashes its caller and
+never emits a schema that rejects the chart's own values.
+
+- An alias that contains itself (`a: &a {b: *a}`) makes helm-schema overflow its stack. Here it is
+  an error, `yaml: anchor 'a' value contains itself`, in the schema decoder, the annotation walk
+  and the inference.
+- An array item that is a sequence gets an array schema, and an alias to a scalar or a sequence
+  the schema of its value. helm-schema types both as `object`, so the schema rejects the values it
+  came from.
+- With `--uncomment`, the line that ends a block of commented YAML stays in place. helm-schema
+  writes the lines after it first, which moves a list in front of its key.
+- Errors for JSON texts: empty input reads `unexpected end of JSON input` as in Go, other syntax
+  errors name the offending character without Go's description of the context, and type errors
+  inside JSON are worded like the YAML ones (`json: cannot unmarshal bool into Go value of type
+  schema.schemaAlias` in Go).
+
