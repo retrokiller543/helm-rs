@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 
 use super::error::{GenerateError, Result};
-use super::yaml::{self, Kind};
+use super::yaml::{self, Kind, YamlError};
 use super::{comments, parse_values};
 
 /// The annotation block of one key of a values file: the keywords as written.
@@ -21,50 +21,81 @@ pub struct Annotation {
     pub root: bool,
 }
 
-fn collect_annotations(
-    doc: &yaml::Doc,
-    id: usize,
-    path: &mut Vec<String>,
+/// The walk over a values mapping: where it is, and what it has already collected.
+struct Walk<'a> {
+    doc: &'a yaml::Doc,
     keep_full_comment: bool,
-    out: &mut Vec<Annotation>,
-) -> Result<()> {
-    let node = &doc.nodes[id];
+    path: Vec<String>,
+    active: Vec<usize>,
+    out: Vec<Annotation>,
+}
 
-    if node.kind != Kind::Mapping {
-        return Ok(());
-    }
+impl Walk<'_> {
+    /// Collects the annotations of the keys of mapping `id`. `first_comment` replaces the head
+    /// comment of its first key (the comment left once the root block is taken out of it).
+    fn collect(&mut self, id: usize, first_comment: Option<&str>) -> Result<()> {
+        let doc = self.doc;
+        let node = &doc.nodes[id];
 
-    for pair in node.content.chunks(2) {
-        let key = &doc.nodes[pair[0]];
-        let comment = if keep_full_comment {
-            key.head_comment.as_str()
-        } else {
-            comments::remove_leading(&key.head_comment)
-        };
-
-        path.push(key.value.clone());
-
-        if let Some((keywords, description)) = comments::keywords(comment, false).map_err(|m| {
-            GenerateError::annotation(format!("error parsing comment of key {}", key.value), m)
-        })? {
-            out.push(Annotation {
-                path: path.clone(),
-                keywords,
-                description,
-                root: false,
-            });
+        if node.kind != Kind::Mapping {
+            return Ok(());
         }
 
-        let value = match doc.nodes[pair[1]].kind {
-            Kind::Alias => doc.nodes[pair[1]].alias.unwrap_or(pair[1]),
-            _ => pair[1],
-        };
+        self.active.push(id);
 
-        collect_annotations(doc, value, path, keep_full_comment, out)?;
-        path.pop();
+        for (index, pair) in node.content.chunks(2).enumerate() {
+            let key = &doc.nodes[pair[0]];
+            let head = match first_comment {
+                Some(text) if index == 0 => text,
+                _ => key.head_comment.as_str(),
+            };
+            let comment = if self.keep_full_comment {
+                head
+            } else {
+                comments::remove_leading(head)
+            };
+
+            self.path.push(key.value.clone());
+
+            if let Some((keywords, description)) =
+                comments::keywords(comment, false).map_err(|m| {
+                    GenerateError::annotation(
+                        format!("error parsing comment of key {}", key.value),
+                        m,
+                    )
+                })?
+            {
+                self.out.push(Annotation {
+                    path: self.path.clone(),
+                    keywords,
+                    description,
+                    root: false,
+                });
+            }
+
+            let value = &doc.nodes[pair[1]];
+            let target = if value.kind == Kind::Alias {
+                value.alias.unwrap_or(pair[1])
+            } else {
+                pair[1]
+            };
+
+            if self.active.contains(&target) {
+                return Err(YamlError::plain(&format!(
+                    "anchor '{}' value contains itself",
+                    value.value
+                ))
+                .into());
+            }
+
+            self.collect(target, None)?;
+            self.path.pop();
+        }
+
+        self.active.pop();
+
+        Ok(())
     }
-
-    Ok(())
 }
 
 /// Reads the annotation blocks of a values file: the keywords per values path, including the
@@ -77,6 +108,7 @@ pub fn annotations(values_yaml: &str, keep_full_comment: bool) -> Result<Vec<Ann
     let root = doc.root.unwrap_or_default();
     let mut out = Vec::new();
     let mut heads = vec![doc.nodes[root].head_comment.as_str()];
+    let mut first_comment = None;
 
     if let Some(&first) = doc.nodes[root].content.first()
         && let Some(&key) = doc.nodes[first].content.first()
@@ -84,10 +116,14 @@ pub fn annotations(values_yaml: &str, keep_full_comment: bool) -> Result<Vec<Ann
         heads.push(&doc.nodes[key].head_comment);
     }
 
-    for head in heads {
+    for (index, head) in heads.into_iter().enumerate() {
         if let Some((keywords, description)) = comments::keywords(head, true).map_err(|m| {
             GenerateError::annotation("error parsing root schema comment".to_owned(), m)
         })? {
+            if index == 1 {
+                first_comment = Some(description.clone());
+            }
+
             out.push(Annotation {
                 path: Vec::new(),
                 keywords,
@@ -97,9 +133,20 @@ pub fn annotations(values_yaml: &str, keep_full_comment: bool) -> Result<Vec<Ann
         }
     }
 
+    let mut walk = Walk {
+        doc: &doc,
+        keep_full_comment,
+        path: Vec::new(),
+        active: Vec::new(),
+        out,
+    };
+
     if let Some(&child) = doc.nodes[root].content.first() {
-        collect_annotations(&doc, child, &mut Vec::new(), keep_full_comment, &mut out)?;
+        walk.collect(child, first_comment.as_deref())?;
     }
 
-    Ok(out)
+    Ok(walk.out)
 }
+
+#[cfg(test)]
+mod tests;
