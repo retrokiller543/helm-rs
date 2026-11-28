@@ -44,9 +44,10 @@ on:
         required: true
         type: string
 
-concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
+# No workflow-level concurrency: a group keeps one pending run and a newer push replaces it, so a
+# queued `release` run for a merged release PR could be dropped. Its replacement checks out a later
+# commit with no associated release PR and publishes nothing. Each `release` run only acts on its own
+# commit, so parallel runs are safe. `release-pr` coalesces, because only the newest master matters.
 
 jobs:
   # Publishes the version a merged release PR set. It does nothing for any other push.
@@ -74,6 +75,9 @@ jobs:
   release-pr:
     if: github.event_name == 'push' && github.repository_owner == 'retrokiller543'
     runs-on: ubuntu-latest
+    concurrency:
+      group: release-pr
+      cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: write
@@ -88,7 +92,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
-          manual=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --label manual-release --json number -q length)
+          manual=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --label manual-release --limit 1000 --json number -q length)
           if [ "$version" = 0.0.0 ]; then
             echo "::notice::never released; the first release goes through the manual workflow"
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -116,6 +120,9 @@ jobs:
   prepare:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    concurrency:
+      group: release-prepare
+      cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: write
@@ -147,7 +154,7 @@ jobs:
           # sort -V puts a pre-release after its stable version, so compare the cores first and
           # only then the suffix: 0.1.0-rc.1 < 0.1.0.
           newer=$(python3 - "$current" "$VERSION" <<'EOF'
-          import re, sys
+          import sys
           def key(v):
               core, _, pre = v.partition("-")
               parts = []
@@ -164,12 +171,20 @@ jobs:
             echo "::error::tag v$VERSION already exists"; exit 1
           fi
       # `update` writes the changelog section for the new commits (under the version it computes),
-      # then `set-version` renames that section and sets Cargo.toml to the exact version. On its own,
-      # `set-version` only renames an existing section, so it fails when there is none.
+      # then `set-version` renames that section and sets Cargo.toml to the exact version.
+      # With no new commits (for example graduating 0.1.0-rc.1 to 0.1.0), `update` writes nothing,
+      # and `set-version` would rename the published section. Add a section and set the version
+      # directly instead.
       - name: Set the version
         run: |
           release-plz update
-          release-plz set-version "$VERSION"
+          if git diff --quiet -- CHANGELOG.md; then
+            date=$(date -u +%Y-%m-%d)
+            sed -i "0,/^## \[Unreleased\]\$/s//## [Unreleased]\n\n## [$VERSION] - $date\n\nNo changes since the previous release./" CHANGELOG.md
+            sed -i "0,/^version = \".*\"\$/s//version = \"$VERSION\"/" Cargo.toml
+          else
+            release-plz set-version "$VERSION"
+          fi
           cargo update --workspace
       - name: Open the release PR
         run: |
@@ -179,16 +194,22 @@ jobs:
           git switch -c "$branch"
           git add -A
           git commit -m "chore: release v$VERSION"
-          git push origin "$branch"
+          # The branch belongs to this workflow. A retry after a failed run replaces it, and an
+          # existing PR for it is reused.
+          git push --force origin "$branch"
           # The stable release PR would be stale once this one merges, and merging it too would
           # publish a version computed from an older master.
-          gh pr list --state open --json number,headRefName \
-            -q '.[] | select(.headRefName | startswith("release-plz-")) | .number' |
+          gh pr list --state open --limit 1000 --json number,headRefName \
+            -q ".[] | select(.headRefName | startswith(\"release-plz-\")) | select(.headRefName != \"$branch\") | .number" |
             while read -r pr; do
               gh pr close "$pr" --delete-branch --comment "Superseded by the manual release of v$VERSION."
             done
           gh label create manual-release --color FBCA04 --force \
             --description "Release PR opened by the manual Release workflow"
+          if [ -n "$(gh pr list --state open --head "$branch" --json number -q '.[].number')" ]; then
+            echo "::notice::the release PR for $branch already exists; its branch was updated"
+            exit 0
+          fi
           gh pr create --base master --head "$branch" --label manual-release \
             --title "chore: release v$VERSION" \
             --body "Sets the version to \`$VERSION\` (requested by ${GITHUB_ACTOR} through the manual Release workflow). Merging publishes it to crates.io and creates the \`v$VERSION\` tag and GitHub release."
