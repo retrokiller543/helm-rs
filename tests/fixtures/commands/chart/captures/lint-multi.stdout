@@ -1,0 +1,13 @@
+==> Linting info
+[INFO] Chart.yaml: icon is recommended
+
+==> Linting error
+[ERROR] Chart.yaml: version is required
+[WARNING] Chart.yaml: version '' is not a valid SemVerV2
+[ERROR] templates/: validation: chart.metadata.version is required
+[ERROR] : unable to load chart
+	validation: chart.metadata.version is required
+
+==> Linting warning
+[WARNING] templates/unnamed.yaml: object name does not conform to Kubernetes naming requirements: "": metadata.name: Invalid value: "": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')
+

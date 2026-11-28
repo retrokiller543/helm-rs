@@ -44,6 +44,6 @@ pub(super) fn labels(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
 }
 
 mod chart;
-mod install;
+pub(in crate::cli) mod install;
 mod lifecycle;
 mod output;

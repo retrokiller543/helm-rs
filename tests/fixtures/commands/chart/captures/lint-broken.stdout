@@ -1,0 +1,5 @@
+==> Linting broken
+[ERROR] templates/: broken/templates/configmap.yaml:6:15
+  executing "broken/templates/configmap.yaml" at <.Values.missing.deep>:
+    nil pointer evaluating interface {}.deep
+

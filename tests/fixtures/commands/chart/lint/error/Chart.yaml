@@ -1,0 +1,4 @@
+apiVersion: v2
+name: error
+description: A chart without a version.
+icon: https://example.com/icon.png

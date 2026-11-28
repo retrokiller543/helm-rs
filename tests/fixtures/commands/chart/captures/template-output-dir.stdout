@@ -1,0 +1,11 @@
+wrote out/demo/crds/widget.yaml
+wrote out/myrel/demo/charts/sub/templates/serviceaccount.yaml
+wrote out/myrel/demo/templates/serviceaccount.yaml
+wrote out/myrel/demo/charts/sub/templates/service.yaml
+wrote out/myrel/demo/templates/service.yaml
+wrote out/myrel/demo/charts/sub/templates/deployment.yaml
+wrote out/myrel/demo/templates/deployment.yaml
+wrote out/myrel/demo/templates/hooks.yaml
+wrote out/myrel/demo/templates/tests/test-connection.yaml
+wrote out/myrel/demo/templates/hooks.yaml
+

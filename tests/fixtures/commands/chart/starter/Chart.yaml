@@ -1,0 +1,4 @@
+apiVersion: v2
+name: starter
+description: A starter scaffold for `helm create --starter`.
+version: 0.0.0

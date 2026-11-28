@@ -8,6 +8,7 @@ mod helm {
     mod plugin;
     mod registry;
     mod release;
+    mod render;
     mod repo;
     mod search;
     mod server;

@@ -1,0 +1,4 @@
+apiVersion: v2
+name: info
+description: A chart whose only finding is the missing icon.
+version: 0.1.0

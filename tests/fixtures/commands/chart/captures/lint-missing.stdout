@@ -1,0 +1,3 @@
+==> Linting nonexistent
+Error unable to check Chart.yaml file in chart: stat nonexistent/Chart.yaml: no such file or directory
+

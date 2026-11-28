@@ -1,46 +1,54 @@
-use super::{force, labels};
 use crate::cli::invocation::flags;
 use crate::cli::{CliCommand, Invocation};
 use crate::cli::{chart_path, parse_json};
-use crate::command::{DryRun, Install, ReleaseName, ServerSide, Upgrade, ValuesMode, WaitStrategy};
+use crate::command::{Install, ReleaseName, ServerSide, Upgrade, ValuesMode};
 use crate::error::Result;
 use crate::release::Release;
 
-/// The flags `install` and `upgrade` have in common, written for any command struct with these
-/// field names.
-macro_rules! shared_flags {
+/// The flags every install-like command (`install`, `upgrade`, `template`) has in common, written
+/// for any command struct with these field names. Must match
+/// `crate::command::release::release_command`.
+macro_rules! common_flags {
     ($inv:ident, $o:ident) => {
-        flags! { $inv, $o;
+        $crate::cli::flags! { $inv, $o;
             switch("--create-namespace", create_namespace);
             switch("--dependency-update", dependency_update);
             option("--description", description);
             switch("--devel", devel);
             switch("--disable-openapi-validation", disable_openapi_validation);
         }
-        $inv.equals("--dry-run", $o.dry_run.map(DryRun::as_str));
-        flags! { $inv, $o;
+        $inv.equals("--dry-run", $o.dry_run.map($crate::command::DryRun::as_str));
+        $crate::cli::flags! { $inv, $o;
             switch("--enable-dns", enable_dns);
         }
-        force($inv, $o.force);
-        flags! { $inv, $o;
-            switch("--hide-notes", hide_notes);
-            switch("--hide-secret", hide_secret);
-        }
-        labels($inv, &$o.labels);
-        flags! { $inv, $o;
+        $crate::cli::release::force($inv, $o.force);
+        $crate::cli::release::labels($inv, &$o.labels);
+        $crate::cli::flags! { $inv, $o;
             switch("--no-hooks", no_hooks);
             option("--post-renderer", post_renderer);
             each("--post-renderer-args", post_renderer_args);
-            switch("--render-subchart-notes", render_subchart_notes);
             switch("--rollback-on-failure", rollback_on_failure);
             switch("--skip-crds", skip_crds);
             switch("--skip-schema-validation", skip_schema_validation);
             switch("--take-ownership", take_ownership);
         }
         $inv.timeout($o.timeout);
-        $inv.equals("--wait", $o.wait.map(WaitStrategy::as_str));
-        flags! { $inv, $o;
+        $inv.equals("--wait", $o.wait.map($crate::command::WaitStrategy::as_str));
+        $crate::cli::flags! { $inv, $o;
             switch("--wait-for-jobs", wait_for_jobs);
+        }
+    };
+}
+
+pub(in crate::cli) use common_flags;
+
+/// The notes and Secret flags `install` and `upgrade` add (`template` has none of them).
+macro_rules! output_flags {
+    ($inv:ident, $o:ident) => {
+        flags! { $inv, $o;
+            switch("--hide-notes", hide_notes);
+            switch("--hide-secret", hide_secret);
+            switch("--render-subchart-notes", render_subchart_notes);
         }
     };
 }
@@ -67,7 +75,8 @@ impl CliCommand for Install {
 
         chart_path(inv, &self.chart, &self.chart_path)?;
         inv.values(&self.values)?;
-        shared_flags!(inv, self);
+        common_flags!(inv, self);
+        output_flags!(inv, self);
         inv.switch("--replace", self.replace);
         inv.equals(
             "--server-side",
@@ -95,7 +104,8 @@ impl CliCommand for Upgrade {
         flags! { inv, self;
             switch("--cleanup-on-fail", cleanup_on_fail);
         }
-        shared_flags!(inv, self);
+        common_flags!(inv, self);
+        output_flags!(inv, self);
         flags! { inv, self;
             number("--history-max", history_max);
             switch("--install", install);

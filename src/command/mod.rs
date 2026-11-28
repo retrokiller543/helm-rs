@@ -7,6 +7,7 @@ mod env;
 mod plugin;
 mod registry;
 mod release;
+mod render;
 mod repo;
 mod search;
 mod version;
@@ -22,6 +23,10 @@ pub use release::{
     Cascade, DryRun, Force, GetAll, GetHooks, GetManifest, GetMetadata, GetNotes, GetValues,
     History, HistoryEntry, Install, List, ListItem, ReleaseMetadata, ReleaseName, Rollback,
     ServerSide, Status, Test, Uninstall, Upgrade, ValuesMode, WaitStrategy,
+};
+pub use render::{
+    Create, Lint, LintMessage, LintReport, LintSummary, LintedChart, Package, Severity, Template,
+    Templated,
 };
 pub use repo::{RepoAdd, RepoIndex, RepoList, RepoRemove, RepoUpdate, Repository};
 pub use search::{HubChart, HubRepository, RepoChart, SearchHub, SearchRepo};

@@ -1,0 +1,4 @@
+data:
+  a: b
+apiVersion: v1
+kind: ConfigMap
