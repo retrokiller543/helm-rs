@@ -1,0 +1,14 @@
+apiVersion: v2
+name: aliases
+version: 1.0.0
+dependencies:
+  - name: child
+    version: 1.0.0
+    repository: file://charts/child
+    alias: first
+    condition: first.feature.enabled
+  - name: child
+    version: 1.0.0
+    repository: file://charts/child
+    alias: second
+    condition: second.feature.enabled

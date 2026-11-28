@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "properties": {
+    "cache": {
+      "description": "The cache",
+      "properties": {
+        "enabled": {
+          "description": "Conditional property used in parent chart",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "global": {
+          "description": "Global values are values that can be accessed from any chart or subchart by exactly the same name.",
+          "required": [],
+          "title": "global",
+          "type": "object"
+        },
+        "memory": {
+          "default": 64,
+          "minimum": 1,
+          "title": "memory",
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "title": "cache",
+      "type": "object"
+    },
+    "database": {
+      "description": "The database",
+      "properties": {
+        "enabled": {
+          "description": "Conditional property used in parent chart",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "global": {
+          "description": "Global values are values that can be accessed from any chart or subchart by exactly the same name.",
+          "required": [],
+          "title": "global",
+          "type": "object"
+        },
+        "primary": {
+          "additionalProperties": false,
+          "properties": {
+            "port": {
+              "default": 5432,
+              "title": "port",
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "title": "primary",
+          "type": "object"
+        },
+        "replicas": {
+          "default": 1,
+          "title": "replicas",
+          "type": "integer"
+        },
+        "size": {
+          "default": "10Gi",
+          "description": "Storage size.",
+          "title": "size",
+          "type": "string"
+        },
+        "user": {
+          "default": "",
+          "title": "user",
+          "type": "string"
+        }
+      },
+      "required": [],
+      "title": "db",
+      "type": "object"
+    },
+    "global": {
+      "description": "Global values are values that can be accessed from any chart or subchart by exactly the same name.",
+      "required": [],
+      "title": "global",
+      "type": "object"
+    },
+    "host": {
+      "default": "example.com",
+      "title": "host",
+      "type": "string"
+    },
+    "shared": {
+      "default": "parent",
+      "description": "set by the parent",
+      "title": "shared",
+      "type": "string"
+    }
+  },
+  "required": [
+    "database"
+  ],
+  "type": "object"
+}

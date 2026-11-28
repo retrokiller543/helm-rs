@@ -1,0 +1,6 @@
+# @schema
+# type: integer
+# minimum: 1
+# required: true
+# @schema
+memory: 64
