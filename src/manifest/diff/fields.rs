@@ -6,7 +6,7 @@ use std::fmt;
 use serde_json::Value;
 
 /// One step of a [`FieldPath`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum PathSegment {
     /// A key of a mapping.
     Key(String),

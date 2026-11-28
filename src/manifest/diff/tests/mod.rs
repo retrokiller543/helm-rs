@@ -4,6 +4,7 @@ use super::*;
 
 mod changes;
 mod fixtures;
+mod masking;
 mod options;
 mod secrets;
 

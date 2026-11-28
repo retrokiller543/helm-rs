@@ -6,7 +6,7 @@ use serde_json::json;
 use super::*;
 
 /// A Secret with base64 `data` and plain `stringData`.
-fn secret(data: &[(&str, &str)], string_data: &[(&str, &str)]) -> String {
+pub(super) fn secret(data: &[(&str, &str)], string_data: &[(&str, &str)]) -> String {
     let mut text =
         "apiVersion: v1\nkind: Secret\nmetadata:\n  name: creds\ntype: Opaque\n".to_owned();
 

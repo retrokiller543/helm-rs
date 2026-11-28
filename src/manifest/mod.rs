@@ -16,8 +16,8 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 pub use diff::{
-    ChangeKind, Diff, DiffOptions, DiffOptionsBuilder, FieldChange, FieldPath, ObjectChange,
-    ObjectId, PathSegment, SecretMode,
+    ChangeKind, Diff, DiffOptions, DiffOptionsBuilder, FieldChange, FieldPath, MaskedValue,
+    ObjectChange, ObjectId, PathSegment, SecretMasker, SecretMode, SecretSide,
 };
 pub use order::{INSTALL_ORDER, UNINSTALL_ORDER};
 pub use rendered::Rendered;

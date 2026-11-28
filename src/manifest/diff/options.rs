@@ -1,15 +1,15 @@
 //! The options of a manifest diff, mirroring the flags of the `helm diff` plugin.
 
+use super::{SecretMasker, mask::MaskedValue};
 use crate::command::builder_collections;
 
 /// What a diff shows of `Secret` values (`--show-secrets` and `--show-secrets-decoded` of the
-/// helm-diff plugin, `diff/diff.go` `doDiff`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+/// helm-diff plugin, `diff/diff.go` `doDiff`, plus a masking policy of your own).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum SecretMode {
     /// Neither flag: `data` and `stringData` are merged into `data` and every value becomes a
-    /// marker that carries only the decoded length. A value that is the same on both sides reads
-    /// `REDACTED # (n bytes)`, one that differs reads `-------- # (n bytes)` before and
-    /// `++++++++ # (n bytes)` after, so a change stays visible without revealing it.
+    /// marker that carries only the decoded length. Exactly [`SecretMasker::helm_diff`]: the
+    /// default is one masker among others.
     #[default]
     Redact,
     /// `--show-secrets`: the manifest is shown as rendered, `data` still base64 encoded.
@@ -17,6 +17,11 @@ pub enum SecretMode {
     /// `--show-secrets-decoded`: the decoded values under `stringData`. Wins over [`Show`](Self::Show)
     /// in the plugin, so it is a variant of its own here.
     Decode,
+    /// Your own policy, applied like [`Redact`](Self::Redact) (merged into `data`, one masked
+    /// string per value). Structurally malformed data (`data` or `stringData` that is not a
+    /// mapping) never reaches the masker, which needs a key and bytes: it is replaced by the
+    /// fixed marker `[malformed secret data]`, because the API server rejects such a Secret.
+    Mask(SecretMasker),
 }
 
 /// The options of [`Diff::between`](super::Diff::between), mirroring `diff.Options` and the
@@ -57,6 +62,20 @@ pub struct DiffOptions {
     /// Flag `--include-tests`: also diff hooks whose `helm.sh/hook` annotation is exactly `test`
     /// or `test-success`, which the plugin leaves out by default.
     pub include_tests: bool,
+}
+
+impl<S: diff_options_builder::State> DiffOptionsBuilder<S>
+where
+    S::Secrets: diff_options_builder::IsUnset,
+{
+    /// Masks Secret values with `mask`: sets [`DiffOptions::secrets`] to
+    /// [`SecretMode::Mask`]. The closure receives plaintext, see [`SecretMasker`].
+    pub fn mask_secrets(
+        self,
+        mask: impl Fn(&MaskedValue<'_>) -> String + Send + Sync + 'static,
+    ) -> DiffOptionsBuilder<diff_options_builder::SetSecrets<S>> {
+        self.secrets(SecretMode::Mask(SecretMasker::new(mask)))
+    }
 }
 
 builder_collections! {

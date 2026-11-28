@@ -5,8 +5,11 @@ use std::collections::BTreeMap;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Map, Value};
 
-use super::SecretMode;
 use super::object::View;
+use super::{
+    FieldChange, FieldPath, MaskedValue, ObjectId, PathSegment, SecretMasker, SecretMode,
+    SecretSide,
+};
 use crate::manifest::Error;
 
 /// The Secret's values after the API server's `stringData` merge (`preHandleSecrets`): `data`
@@ -43,17 +46,6 @@ fn secret_data(value: &Value) -> BTreeMap<String, Vec<u8>> {
     }
 
     data
-}
-
-/// The marker of one redacted value: `kept` for a value present and equal on the other side.
-fn marker(length: usize, kept: bool, side: char) -> String {
-    let prefix = if kept {
-        "REDACTED".to_owned()
-    } else {
-        side.to_string().repeat(8)
-    };
-
-    format!("{prefix} # ({length} bytes)")
 }
 
 /// The top-level keys of a typed Secret in the order Kubernetes serialises them (`v1.Secret`).
@@ -126,15 +118,24 @@ fn ordered(value: &Value) -> Result<serde_norway::Value, Error> {
     Ok(serde_norway::Value::Mapping(mapping))
 }
 
+/// The marker for `data` or `stringData` that is not a mapping.
+const MALFORMED: &str = "[malformed secret data]";
+
+/// Whether `data` or `stringData` is present but not a mapping.
+fn is_malformed(value: &Value) -> bool {
+    ["data", "stringData"].iter().any(|key| {
+        value
+            .get(key)
+            .is_some_and(|entry| !entry.is_object() && !entry.is_null())
+    })
+}
+
 /// Replaces the Secret's `data` and `stringData` in `view`, then renders its text again with
 /// the leading `# Source:` comment kept. `entries` are the new `data` (or `stringData` when
-/// `decoded`); an object with no values keeps neither key.
-fn rewrite(
-    view: &mut View,
-    entries: Map<String, Value>,
-    decoded: bool,
-) -> Result<(), crate::manifest::Error> {
+/// `decoded`); with none, malformed data leaves its marker and anything else leaves neither key.
+fn rewrite(view: &mut View, entries: Map<String, Value>, decoded: bool) -> Result<(), Error> {
     let key = if decoded { "stringData" } else { "data" };
+    let malformed = is_malformed(&view.value);
 
     if let Value::Object(object) = &mut view.value {
         object.remove("data");
@@ -142,6 +143,8 @@ fn rewrite(
 
         if !entries.is_empty() {
             object.insert(key.to_owned(), Value::Object(entries));
+        } else if malformed {
+            object.insert(key.to_owned(), Value::String(MALFORMED.to_owned()));
         }
     }
 
@@ -149,22 +152,40 @@ fn rewrite(
 }
 
 /// Applies `mode` to the two sides of one Secret, either of which may be missing. Nothing
-/// secret is kept: only the lengths and whether a value equals the other side's.
+/// secret is kept in the views. Returns the keys present on both sides whose real values differ:
+/// the caller reports them as changed even when the mask makes them look equal.
 pub(super) fn apply(
-    mode: SecretMode,
+    mode: &SecretMode,
+    id: &ObjectId,
     old: Option<&mut View>,
     new: Option<&mut View>,
-) -> Result<(), crate::manifest::Error> {
-    if mode == SecretMode::Show {
-        return Ok(());
-    }
-
+) -> Result<Vec<String>, Error> {
     let old_data = old.as_deref().map(|view| secret_data(&view.value));
     let new_data = new.as_deref().map(|view| secret_data(&view.value));
+    let differing = match (&old_data, &new_data) {
+        (Some(old), Some(new)) => old
+            .iter()
+            .filter(|(key, bytes)| new.get(*key).is_some_and(|other| other != *bytes))
+            .map(|(key, _)| key.clone())
+            .collect(),
+        _ => Vec::new(),
+    };
+    let helm_diff;
+    let masker = match mode {
+        SecretMode::Show => return Ok(Vec::new()),
+        SecretMode::Mask(masker) => Some(masker),
+        SecretMode::Redact => {
+            helm_diff = SecretMasker::helm_diff();
+
+            Some(&helm_diff)
+        }
+        SecretMode::Decode => None,
+    };
+    let mut both = BTreeMap::new();
 
     for (view, own, other, side) in [
-        (old, &old_data, &new_data, '-'),
-        (new, &new_data, &old_data, '+'),
+        (old, &old_data, &new_data, SecretSide::Before),
+        (new, &new_data, &old_data, SecretSide::After),
     ] {
         let (Some(view), Some(own)) = (view, own) else {
             continue;
@@ -172,22 +193,68 @@ pub(super) fn apply(
         let entries = own
             .iter()
             .map(|(key, bytes)| {
-                let text = if mode == SecretMode::Decode {
-                    String::from_utf8_lossy(bytes).into_owned()
-                } else {
-                    let kept = other.as_ref().is_some_and(|other| {
-                        other.get(key).map_or(&[][..], Vec::as_slice) == bytes.as_slice()
-                    });
+                let same = other.as_ref().is_some_and(|other| {
+                    other.get(key).map_or(&[][..], Vec::as_slice) == bytes.as_slice()
+                });
+                let text = match masker {
+                    None => String::from_utf8_lossy(bytes).into_owned(),
+                    Some(masker) => {
+                        let value = |side| MaskedValue {
+                            id,
+                            key,
+                            side,
+                            bytes,
+                        };
 
-                    marker(bytes.len(), kept, side)
+                        if same {
+                            both.entry(key.clone())
+                                .or_insert_with(|| masker.mask(&value(SecretSide::Both)))
+                                .clone()
+                        } else {
+                            masker.mask(&value(side))
+                        }
+                    }
                 };
 
                 (key.clone(), Value::String(text))
             })
             .collect();
 
-        rewrite(view, entries, mode == SecretMode::Decode)?;
+        rewrite(view, entries, masker.is_none())?;
     }
 
-    Ok(())
+    Ok(differing)
+}
+
+/// Adds a field change for every key in `keys` that the diff of the masked values did not
+/// report, with the masked values (which are equal), and puts the fields in path order.
+pub(super) fn add_forced(
+    fields: &mut Vec<FieldChange>,
+    keys: &[String],
+    mode: &SecretMode,
+    before: &Value,
+    after: &Value,
+) {
+    let heading = if *mode == SecretMode::Decode {
+        "stringData"
+    } else {
+        "data"
+    };
+
+    for key in keys {
+        let path = FieldPath(vec![
+            PathSegment::Key(heading.to_owned()),
+            PathSegment::Key(key.clone()),
+        ]);
+
+        if fields.iter().all(|field| field.path != path) {
+            fields.push(FieldChange {
+                path,
+                before: before.get(heading).and_then(|map| map.get(key)).cloned(),
+                after: after.get(heading).and_then(|map| map.get(key)).cloned(),
+            });
+        }
+    }
+
+    fields.sort_by(|a, b| a.path.0.cmp(&b.path.0));
 }

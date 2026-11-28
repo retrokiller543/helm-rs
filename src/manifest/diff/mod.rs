@@ -12,6 +12,7 @@
 //! output format; and a type change at a path is one replacement.
 
 mod fields;
+mod mask;
 mod object;
 mod options;
 mod secret;
@@ -22,6 +23,7 @@ use std::fmt;
 use serde_json::Value;
 
 pub use fields::{FieldChange, FieldPath, PathSegment};
+pub use mask::{MaskedValue, SecretMasker, SecretSide};
 pub use options::{DiffOptions, DiffOptionsBuilder, SecretMode};
 
 use super::{Error, Manifest, push_document};
@@ -225,8 +227,10 @@ fn change(
     let mut old_view = old.map(|entry| entry.view.clone());
     let mut new_view = new.map(|entry| entry.view.clone());
 
+    let mut forced = Vec::new();
+
     if id.kind == SECRET {
-        secret::apply(options.secrets, old_view.as_mut(), new_view.as_mut())?;
+        forced = secret::apply(&options.secrets, id, old_view.as_mut(), new_view.as_mut())?;
     }
 
     let empty = View {
@@ -237,7 +241,7 @@ fn change(
     let after = new_view.as_ref().unwrap_or(&empty);
     let lines = text::diff_lines(&before.text, &after.text, options.strip_trailing_cr);
 
-    if kind == ChangeKind::Changed && !text::has_changes(&lines) {
+    if kind == ChangeKind::Changed && !text::has_changes(&lines) && forced.is_empty() {
         return Ok(None);
     }
 
@@ -254,7 +258,17 @@ fn change(
         (
             text::render(&lines, options.context),
             if kind == ChangeKind::Changed {
-                fields::field_changes(&before.value, &after.value)
+                let mut fields = fields::field_changes(&before.value, &after.value);
+
+                secret::add_forced(
+                    &mut fields,
+                    &forced,
+                    &options.secrets,
+                    &before.value,
+                    &after.value,
+                );
+
+                fields
             } else {
                 Vec::new()
             },
